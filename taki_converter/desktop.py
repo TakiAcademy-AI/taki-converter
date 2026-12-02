@@ -40,8 +40,8 @@ def run_desktop(port: int = 0, open_window: bool = True, browser: bool = False) 
             webview.start()
             server.should_exit = True
             return 0
-        except ImportError:
-            pass
+        except Exception as e:  # thiếu pywebview, thiếu WebView2/WebKit… → mở bằng trình duyệt mặc định
+            print(f"Không mở được cửa sổ riêng ({type(e).__name__}: {e}); dùng trình duyệt.", file=sys.stderr)
     if open_window:
         webbrowser.open(base)
     try:

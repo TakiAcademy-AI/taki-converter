@@ -1,0 +1,160 @@
+name: release
+# Đóng gói bản cài Windows (.exe Setup + .zip portable) và macOS (.dmg cho Apple Silicon và Intel).
+# - Đẩy tag v* (vd v1.0.0): build, kiểm khói, rồi tạo GitHub Release kèm các tệp cài.
+# - Chạy tay (workflow_dispatch): chỉ build và lưu tệp ở mục Artifacts của lần chạy.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - name: Cài phụ thuộc
+        run: python -m pip install --upgrade pip && pip install ".[desktop]" "pyinstaller>=6"
+      - name: Phiên bản
+        id: v
+        run: echo "version=$(python -c 'import taki_converter as t; print(t.__version__)')" >> "$GITHUB_OUTPUT"
+      - name: PyInstaller
+        working-directory: packaging
+        run: pyinstaller --noconfirm taki-converter.spec
+      - name: Kiểm khói bản đóng gói
+        env:
+          TAKI_CONVERTER_HOME: ${{ runner.temp }}/taki-home
+        run: |
+          set -e
+          D="packaging/dist/taki-converter"
+          test -f "$D/TAKI Converter.exe"
+          BIN="$D/taki-converter.exe"
+          "$BIN" --version
+          "$BIN" doctor > /dev/null
+          mkdir -p "$RUNNER_TEMP/smoke"
+          printf 'Mã,Họ tên,Điểm\n00123,Nguyễn An,8.5\n' > "$RUNNER_TEMP/smoke/Danh sách.csv"
+          "$BIN" convert "$RUNNER_TEMP/smoke/Danh sách.csv" --to xlsx --out "$RUNNER_TEMP/smoke/out"
+          test -s "$RUNNER_TEMP/smoke/out/Danh sách.xlsx"
+          "$BIN" gui --no-window --port 8790 > "$RUNNER_TEMP/gui.log" 2>&1 &
+          for i in $(seq 1 60); do curl -sf http://127.0.0.1:8790/ > "$RUNNER_TEMP/index.html" && break; sleep 1; done
+          grep -q "TAKI CONVERTER" "$RUNNER_TEMP/index.html"
+          curl -sf -o /dev/null http://127.0.0.1:8790/static/designs/manifest.json
+          taskkill //F //IM taki-converter.exe || true
+      - name: Inno Setup
+        run: |
+          if ! command -v iscc >/dev/null && [ ! -f "/c/Program Files (x86)/Inno Setup 6/ISCC.exe" ]; then choco install innosetup -y --no-progress; fi
+          ISCC="/c/Program Files (x86)/Inno Setup 6/ISCC.exe"
+          "$ISCC" //DAppVersion=${{ steps.v.outputs.version }} //DSourceDir=..\\dist\\taki-converter //DOutDir=..\\out packaging/windows/taki-converter.iss
+      - name: Bản portable (.zip)
+        shell: pwsh
+        run: Compress-Archive -Path "packaging/dist/taki-converter/*" -DestinationPath "packaging/out/TAKI-Converter-${{ steps.v.outputs.version }}-Windows-x64-portable.zip"
+      - name: Kiểm cài đặt im lặng
+        shell: pwsh
+        run: |
+          $setup = Get-ChildItem packaging/out/*Setup.exe | Select-Object -First 1
+          $dir = Join-Path $env:RUNNER_TEMP "taki-install"
+          Start-Process -FilePath $setup.FullName -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/CURRENTUSER","/NORESTART","/DIR=$dir" -Wait
+          & (Join-Path $dir "taki-converter.exe") --version
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          if (-not (Test-Path (Join-Path $dir "TAKI Converter.exe"))) { exit 1 }
+          Start-Process -FilePath (Join-Path $dir "unins000.exe") -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES" -Wait
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: packaging/out/*
+          if-no-files-found: error
+
+  macos:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {runner: macos-14, arch: arm64}
+          - {runner: macos-15-intel, arch: x86_64}
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - name: Cài phụ thuộc
+        run: python -m pip install --upgrade pip && pip install ".[desktop]" "pyinstaller>=6"
+      - name: Phiên bản
+        id: v
+        run: echo "version=$(python -c 'import taki_converter as t; print(t.__version__)')" >> "$GITHUB_OUTPUT"
+      - name: PyInstaller
+        working-directory: packaging
+        run: pyinstaller --noconfirm taki-converter.spec
+      - name: Kiểm khói bản đóng gói
+        env:
+          TAKI_CONVERTER_HOME: ${{ runner.temp }}/taki-home
+        run: |
+          set -e
+          BIN="packaging/dist/TAKI Converter.app/Contents/MacOS/taki-converter"
+          "$BIN" --version
+          "$BIN" doctor > /dev/null
+          mkdir -p "$RUNNER_TEMP/smoke"
+          printf 'Mã,Họ tên,Điểm\n00123,Nguyễn An,8.5\n' > "$RUNNER_TEMP/smoke/Danh sách.csv"
+          "$BIN" convert "$RUNNER_TEMP/smoke/Danh sách.csv" --to xlsx --out "$RUNNER_TEMP/smoke/out"
+          test -s "$RUNNER_TEMP/smoke/out/Danh sách.xlsx"
+          "$BIN" gui --no-window --port 8790 > "$RUNNER_TEMP/gui.log" 2>&1 &
+          PID=$!
+          for i in $(seq 1 60); do curl -sf http://127.0.0.1:8790/ > "$RUNNER_TEMP/index.html" && break; sleep 1; done
+          grep -q "TAKI CONVERTER" "$RUNNER_TEMP/index.html"
+          curl -sf -o /dev/null http://127.0.0.1:8790/static/designs/manifest.json
+          kill $PID || true
+      - name: Tạo .dmg
+        run: packaging/macos/make_dmg.sh packaging/dist ${{ steps.v.outputs.version }} ${{ matrix.arch }} packaging/out
+      - name: Kiểm .dmg
+        run: |
+          set -e
+          DMG=$(ls packaging/out/*.dmg)
+          MNT=$(hdiutil attach -nobrowse -readonly "$DMG" | tail -1 | cut -f3-)
+          "$MNT/TAKI Converter.app/Contents/MacOS/taki-converter" --version
+          file "$MNT/TAKI Converter.app/Contents/MacOS/taki-converter"
+          hdiutil detach "$MNT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos-${{ matrix.arch }}
+          path: packaging/out/*.dmg
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [windows, macos]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with: {path: dist}
+      - name: Tạo GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          ls -R dist
+          cat > notes.md <<'EOF'
+          ## Tải về
+
+          | Hệ điều hành | Tệp |
+          |---|---|
+          | Windows 10/11 (64-bit) | `…-Windows-x64-Setup.exe` (bộ cài) hoặc `…-Windows-x64-portable.zip` (giải nén là chạy) |
+          | macOS Apple Silicon (M1–M4) | `…-macOS-arm64.dmg` |
+          | macOS Intel | `…-macOS-x86_64.dmg` |
+
+          **Engine ngoài** (cài một lần, cần mạng): LibreOffice, Tesseract (kèm tiếng Việt), Pandoc, Ghostscript.
+          Ứng dụng có màn hình *Kiểm tra thành phần* cho biết còn thiếu gì. Trên Windows có lối tắt
+          *Cài engine* trong Start menu.
+
+          **Chưa ký số:** Windows SmartScreen có thể cảnh báo → *More info* → *Run anyway*.
+          macOS: lần đầu mở bấm chuột phải → *Mở*. Chi tiết trong `docs/DONG_GOI.md`.
+          EOF
+          sed -i 's/^          //' notes.md
+          gh release create "$TAG" dist/*/* --repo "$GITHUB_REPOSITORY" --title "TAKI Converter ${TAG#v}" --notes-file notes.md

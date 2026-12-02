@@ -9,6 +9,7 @@ import subprocess
 from pathlib import Path
 
 from .config import app_data_dir, platform_key
+from .proc import NO_WINDOW
 
 _SOFFICE_CANDIDATES = {
     "macos": ["/Applications/LibreOffice.app/Contents/MacOS/soffice"],
@@ -27,7 +28,7 @@ _GS_NAMES = {"windows": ["gswin64c", "gswin32c", "gs"], "macos": ["gs"], "linux"
 
 def _run(cmd: list[str], timeout: int = 20) -> str:
     try:
-        r = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, **NO_WINDOW)
         return (r.stdout or "") + (r.stderr or "")
     except (OSError, subprocess.SubprocessError):
         return ""

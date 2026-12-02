@@ -15,6 +15,7 @@ from .config import load_settings
 from .formats import inspect_file
 from .fsutil import StagingArea, can_write, commit, free_space, sha256, write_manifest
 from .naming import plan_output, same_physical, unique_path
+from .proc import NO_WINDOW
 from .store import Store
 from .verify import verify_output
 
@@ -440,7 +441,7 @@ class JobManager:
         cmd = [sys.executable, "--worker"] if getattr(sys, "frozen", False) else [sys.executable, "-m", "taki_converter.worker"]
         env = {**os.environ, "PYTHONIOENCODING": "utf-8"}
         proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                                env=env, cwd=str(Path(__file__).resolve().parents[2]))
+                                env=env, cwd=str(Path(__file__).resolve().parents[2]), **NO_WINDOW)
         self.procs[tid] = proc
         proc.stdin.write(json.dumps(spec, ensure_ascii=False).encode("utf-8"))
         proc.stdin.close()

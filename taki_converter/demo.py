@@ -6,6 +6,7 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
+from .core.proc import NO_WINDOW
 
 ROOT = Path("samples/demo")
 NOTE = "DỮ LIỆU MẪU — chỉ dùng để minh họa"
@@ -206,5 +207,5 @@ def main(root=None) -> Path:
     frames[0].save(ROOT / "anh" / "scan-nhieu-trang.tiff", save_all=True, append_images=frames[1:])
     if shutil.which("pandoc"):
         subprocess.run(["pandoc", str(ROOT / "ghi-chu.md"), "-o", str(ROOT / "sach-mau.epub"), "--metadata",
-                        "title=Sách mẫu", "--toc"], check=False)
+                        "title=Sách mẫu", "--toc"], check=False, **NO_WINDOW)
     return ROOT

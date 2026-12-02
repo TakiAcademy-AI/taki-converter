@@ -12,3 +12,4 @@ samples/demo/
 *.db-wal
 *.db-shm
 node_modules/
+packaging/out/

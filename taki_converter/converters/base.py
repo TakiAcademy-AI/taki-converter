@@ -10,6 +10,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable
 
+from ..core.proc import NO_WINDOW
+
 
 class ConvertError(Exception):
     """Lỗi có mã dễ hiểu cho người dùng."""
@@ -61,7 +63,7 @@ def out(path: Path, fmt: str, **meta) -> dict:
 def run_cmd(cmd: list[str], timeout: int = 600, cwd: str | None = None, env: dict | None = None) -> subprocess.CompletedProcess:
     try:
         r = subprocess.run(cmd, capture_output=True, timeout=timeout, cwd=cwd,
-                           env={**os.environ, **(env or {})})
+                           env={**os.environ, **(env or {})}, **NO_WINDOW)
     except subprocess.TimeoutExpired as e:
         raise ConvertError("E_TIMEOUT", f"Engine {Path(cmd[0]).name} quá thời gian {timeout}s",
                            "Tăng thời gian chờ trong Cài đặt hoặc chia nhỏ tệp") from e

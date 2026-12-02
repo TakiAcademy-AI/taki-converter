@@ -305,8 +305,26 @@ def build_parser() -> argparse.ArgumentParser:
     return ap
 
 
+def _ensure_stdio() -> None:
+    """Bản Windows dạng cửa sổ không có console: sys.stdout/stderr là None, ghi log sẽ lỗi. Khi được gọi qua ống (worker),
+    các luồng này hợp lệ và giữ nguyên."""
+    for name in ("stdout", "stderr"):
+        if getattr(sys, name) is None:
+            setattr(sys, name, open(os.devnull, "w", encoding="utf-8"))
+    # Ống/tệp trên Windows mặc định dùng cp1252 → tên tệp tiếng Việt giữa app và worker sẽ hỏng. Luôn dùng UTF-8
+    # (console thật của Windows đã là Unicode nên không bị ảnh hưởng).
+    for name in ("stdin", "stdout", "stderr"):
+        st = getattr(sys, name)
+        if st is not None and hasattr(st, "reconfigure") and (st.encoding or "").lower().replace("-", "") != "utf8":
+            try:
+                st.reconfigure(encoding="utf-8", errors="replace" if name != "stdin" else "strict")
+            except (ValueError, OSError):
+                pass
+
+
 def main(argv: list[str] | None = None) -> int:
     import taki_converter  # noqa: F401
+    _ensure_stdio()
     raw = sys.argv[1:] if argv is None else argv
     if raw[:1] == ["--worker"]:            # bản đóng gói: tiến trình worker dùng chung tệp thực thi
         from .worker import main as worker_main

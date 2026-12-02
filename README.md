@@ -12,6 +12,16 @@ Luồng chính: **Thêm tệp → kiểm trước → chọn đầu ra → xem t
 > Giao diện đã được dựng lại theo bộ 72 ảnh thiết kế (D01–D56 + 16 trạng thái), gồm chế độ tối và bố cục gọn;
 > bảng đối chiếu từng màn hình ở [docs/ANH_XA_MAN_HINH.md](docs/ANH_XA_MAN_HINH.md).
 
+## Tải về và cài đặt
+
+Bộ cài ở trang [Releases](https://github.com/nguyentatkiem/taki-converter/releases/latest):
+
+- **Windows 10/11:** `TAKI-Converter-…-Windows-x64-Setup.exe` (hoặc bản `portable.zip`)
+- **macOS Apple Silicon:** `TAKI-Converter-…-macOS-arm64.dmg` · **macOS Intel:** `…-macOS-x86_64.dmg`
+
+Sau khi cài, mở app và làm theo màn hình *Kiểm tra thành phần* để cài engine (LibreOffice, Tesseract, Pandoc, Ghostscript).
+Bộ cài chưa ký số nên lần đầu mở có cảnh báo; cách xử lý ở [docs/DONG_GOI.md](docs/DONG_GOI.md).
+
 ## Hình ảnh
 
 | | |

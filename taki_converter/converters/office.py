@@ -9,6 +9,7 @@ import zipfile
 from pathlib import Path
 
 from .base import ConvertError, Ctx, open_pdf, out, parse_pages, soffice_convert
+from ..core.proc import NO_WINDOW
 
 PAPER_MM = {"A3": (297, 420), "A4": (210, 297), "A5": (148, 210), "Letter": (215.9, 279.4), "Legal": (215.9, 355.6)}
 
@@ -19,7 +20,7 @@ def installed_font_families() -> set[str]:
     fc = shutil.which("fc-list")
     if fc:
         try:
-            r = subprocess.run([fc, ":", "family"], capture_output=True, text=True, timeout=30)
+            r = subprocess.run([fc, ":", "family"], capture_output=True, text=True, timeout=30, **NO_WINDOW)
             for line in r.stdout.splitlines():
                 for f in line.split(","):
                     fams.add(f.strip().lower())
@@ -39,7 +40,7 @@ def substitute_for(font: str) -> str:
     if fc:
         try:
             return subprocess.run([fc, "-f", "%{family[0]}", font], capture_output=True, text=True,
-                                  timeout=10).stdout.strip() or "font mặc định"
+                                  timeout=10, **NO_WINDOW).stdout.strip() or "font mặc định"
         except (OSError, subprocess.SubprocessError):
             pass
     return "font mặc định"
