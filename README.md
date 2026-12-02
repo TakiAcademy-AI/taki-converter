@@ -12,6 +12,21 @@ Luồng chính: **Thêm tệp → kiểm trước → chọn đầu ra → xem t
 > Giao diện đã được dựng lại theo bộ 72 ảnh thiết kế (D01–D56 + 16 trạng thái), gồm chế độ tối và bố cục gọn;
 > bảng đối chiếu từng màn hình ở [docs/ANH_XA_MAN_HINH.md](docs/ANH_XA_MAN_HINH.md).
 
+## Hình ảnh
+
+| | |
+|---|---|
+| ![Trang chủ](docs/hinh-anh/D03.png) | ![Workspace ba vùng](docs/hinh-anh/D09.png) |
+| Trang chủ | Workspace ba vùng (Word → PDF) |
+| ![Workspace tối](docs/hinh-anh/D09-dark.png) | ![Tổ chức trang PDF](docs/hinh-anh/D22.png) |
+| Chế độ tối | Tổ chức và gộp trang PDF |
+| ![Soát OCR](docs/hinh-anh/D31.png) | ![Soát bảng](docs/hinh-anh/D34.png) |
+| Soát và sửa OCR | Soát bảng và xuất Excel |
+| ![Kết quả lô](docs/hinh-anh/D38.png) | ![Preset](docs/hinh-anh/D43.png) |
+| Kết quả lô | Thư viện preset |
+
+Toàn bộ 67 ảnh chụp màn hình: [docs/HINH_ANH.md](docs/HINH_ANH.md).
+
 ## Tính năng
 
 | Mã | Nhóm | Tóm tắt |
@@ -147,6 +162,7 @@ giấy phép thương mại.
 - [docs/MA_TRAN_TINH_NANG.md](docs/MA_TRAN_TINH_NANG.md): F01–F18 ánh xạ tuyến, màn hình, dữ liệu, điều kiện nền tảng, nghiệm thu
 - [docs/MA_TRAN_NANG_LUC.md](docs/MA_TRAN_NANG_LUC.md): năng lực theo tuyến và hệ điều hành (sinh tự động)
 - [docs/KET_QUA_KIEM_THU.md](docs/KET_QUA_KIEM_THU.md): kết quả AC01–AC18, những gì đã thử, chưa xác minh, còn thiếu
+- [docs/HINH_ANH.md](docs/HINH_ANH.md): 67 ảnh chụp giao diện thật, mỗi màn hình D01–D56 và trạng thái
 - [docs/ANH_XA_MAN_HINH.md](docs/ANH_XA_MAN_HINH.md): ánh xạ 72 ảnh thiết kế D01–D56 sang màn hình thật đã dựng theo thiết kế (thư viện ảnh trong app: `#/designs`)
 - [examples/](examples/): cấu hình mẫu (preset, quy tắc thư mục theo dõi)
 
