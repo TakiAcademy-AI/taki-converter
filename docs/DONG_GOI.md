@@ -21,15 +21,12 @@ Workflow `.github/workflows/release.yml` build trên máy Windows và macOS th�
 | `TAKI-Converter-<ver>-macOS-arm64.dmg` | macOS 11+ Apple Silicon | Kéo vào Applications |
 | `TAKI-Converter-<ver>-macOS-x86_64.dmg` | macOS 11+ Intel | Kéo vào Applications |
 
-Phát hành bản mới: tăng `__version__` trong `taki_converter/__init__.py` và `version` trong `pyproject.toml`, rồi
+Phát hành bản mới: tăng `__version__` trong `taki_converter/__init__.py` và `version` trong `pyproject.toml`, đẩy lên `main`,
+rồi tạo tag `v<phiên bản>` bằng một trong hai cách:
 
-```bash
-git tag v1.0.1
-```
-
-```bash
-git push origin v1.0.1
-```
+- Trên máy: `git tag v1.0.1` rồi `git push origin v1.0.1`.
+- Trên web GitHub: **Releases → Draft a new release → Choose a tag → gõ `v1.0.1` → Create new tag → Publish release**.
+  Workflow sẽ tải tệp cài vào Release vừa tạo.
 
 Workflow build, kiểm khói (chạy `--version`, `doctor`, chuyển CSV → XLSX có tên tiếng Việt qua worker đóng gói, mở dịch vụ
 giao diện, cài im lặng rồi gỡ trên Windows, mount .dmg trên macOS) rồi tạo GitHub Release kèm bốn tệp trên. Chạy tay ở tab
