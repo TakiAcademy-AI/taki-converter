@@ -3,7 +3,7 @@
 Ký hiệu trạng thái: ✅ đã làm và có kiểm thử tự động · 🟡 đã làm, mới kiểm thủ công hoặc kiểm một phần · ⚠️ làm một phần hoặc có giới
 hạn đã ghi rõ · ⛔ chưa làm.
 
-Màn hình dùng mã S01–S13 của ứng dụng; ánh xạ sang thiết kế D01–D56 ở `ANH_XA_MAN_HINH.md`.
+Cột màn hình dùng mã nhóm S01–S13; giao diện thật đã dựng theo thiết kế D01–D56, đường dẫn từng màn hình ở `ANH_XA_MAN_HINH.md`.
 
 | Mã | Tuyến / module | Màn hình | Dữ liệu | Điều kiện nền tảng | Nghiệm thu | TT |
 |---|---|---|---|---|---|---|

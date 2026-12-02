@@ -44,7 +44,12 @@ def preprocess(img, opts: dict) -> tuple:
         im = im.rotate(-rot, expand=True)
         tf["rot90"] = rot
     tf["size_r"] = im.size
-    if opts.get("deskew"):
+    if opts.get("angle") not in (None, ""):          # góc chỉnh tay (độ), thay cho tự nhận
+        a = float(opts["angle"])
+        if abs(a) >= 0.05:
+            im = im.rotate(a, expand=False, fillcolor="white")
+            tf["angle"] = a
+    elif opts.get("deskew"):
         a = estimate_skew(im)
         if abs(a) >= 0.3:
             im = im.rotate(a, expand=False, fillcolor="white")

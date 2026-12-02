@@ -8,6 +8,9 @@ Luồng chính: **Thêm tệp → kiểm trước → chọn đầu ra → xem t
 > Trạng thái: bản 1.0.0. Bộ kiểm thử (29 test, bao phủ AC01–AC18) **đạt trên Linux**. **Windows và macOS chưa được xác minh**: mã đã
 > xử lý khác biệt giữa các nền tảng và có sẵn CI ba hệ, nhưng chưa có lần chạy nào trên hai hệ này.
 > Chi tiết: [docs/KET_QUA_KIEM_THU.md](docs/KET_QUA_KIEM_THU.md).
+>
+> Giao diện đã được dựng lại theo bộ 72 ảnh thiết kế (D01–D56 + 16 trạng thái), gồm chế độ tối và bố cục gọn;
+> bảng đối chiếu từng màn hình ở [docs/ANH_XA_MAN_HINH.md](docs/ANH_XA_MAN_HINH.md).
 
 ## Tính năng
 
@@ -144,7 +147,7 @@ giấy phép thương mại.
 - [docs/MA_TRAN_TINH_NANG.md](docs/MA_TRAN_TINH_NANG.md): F01–F18 ánh xạ tuyến, màn hình, dữ liệu, điều kiện nền tảng, nghiệm thu
 - [docs/MA_TRAN_NANG_LUC.md](docs/MA_TRAN_NANG_LUC.md): năng lực theo tuyến và hệ điều hành (sinh tự động)
 - [docs/KET_QUA_KIEM_THU.md](docs/KET_QUA_KIEM_THU.md): kết quả AC01–AC18, những gì đã thử, chưa xác minh, còn thiếu
-- [docs/ANH_XA_MAN_HINH.md](docs/ANH_XA_MAN_HINH.md): ánh xạ 72 ảnh thiết kế D01–D56 (đã nhúng trong app, menu “Thiết kế màn hình”) sang màn hình thật
+- [docs/ANH_XA_MAN_HINH.md](docs/ANH_XA_MAN_HINH.md): ánh xạ 72 ảnh thiết kế D01–D56 sang màn hình thật đã dựng theo thiết kế (thư viện ảnh trong app: `#/designs`)
 - [examples/](examples/): cấu hình mẫu (preset, quy tắc thư mục theo dõi)
 
 ## Dữ liệu trên máy

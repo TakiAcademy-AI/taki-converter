@@ -132,9 +132,16 @@ def split(inputs, out_dir: Path, opts: dict, ctx: Ctx):
             if part.strip():
                 chunks.append((f"{src.stem}_phan{i:02d}", parse_pages(part, n)))
     res = []
+    tpl = opts.get("name_template")
     for k, (name, pages) in enumerate(chunks, 1):
         if not pages:
             continue
+        if tpl:
+            import re as _re
+            title = name.split("_", 1)[1] if mode == "bookmarks" and "_" in name else name
+            name = _re.sub(r"\{index(?::0?(\d+))?\}", lambda m: str(k).zfill(int(m.group(1) or 1)), tpl)
+            name = name.replace("{name}", src.stem).replace("{title}", title).replace("{from}", str(pages[0] + 1)).replace("{to}", str(pages[-1] + 1))
+            name = name[:-4] if name.lower().endswith(".pdf") else name
         part = pymupdf.open()
         for pno in pages:
             part.insert_pdf(doc, from_page=pno, to_page=pno)
@@ -595,17 +602,87 @@ def metadata(inputs, out_dir: Path, opts: dict, ctx: Ctx):
             doc.del_xml_metadata()
         except Exception:  # noqa: BLE001
             pass
-    fields = {k: v for k, v in (opts.get("fields") or {}).items()
-              if k in ("title", "author", "subject", "keywords", "creator", "producer")}
-    if fields:
-        m = dict(doc.metadata or {}) if not opts.get("strip") else {}
+    allowed = ("title", "author", "subject", "keywords", "creator", "producer")
+    fields = {k: v for k, v in (opts.get("fields") or {}).items() if k in allowed}
+    remove = [k for k in (opts.get("remove") or []) if k in allowed]
+    if fields or remove:
+        m = {k: v for k, v in (doc.metadata or {}).items() if k in allowed} if not opts.get("strip") else {}
         m.update(fields)
+        for k in remove:
+            m[k] = ""
         doc.set_metadata(m)
+        if remove:
+            try:
+                doc.del_xml_metadata()   # XMP có thể còn bản sao trường đã xóa
+            except Exception:  # noqa: BLE001
+                pass
     dst = out_dir / f"{src.stem}.pdf"
     _save(doc, dst)
     after = dict(doc.metadata or {})
     doc.close()
     return [out(dst, "pdf", metadata_before=before, metadata_after=after)]
+
+
+def bookmarks(inputs, out_dir: Path, opts: dict, ctx: Ctx):
+    """Đặt mục lục/bookmark: danh sách [{level, title, page}] hoặc tự tạo từ tiêu đề lớn của từng trang."""
+    src = Path(inputs[0])
+    doc = open_pdf(src, ctx)
+    toc = opts.get("toc")
+    if not toc and opts.get("auto", True):
+        toc = []
+        for i, page in enumerate(doc):
+            best = None
+            for b in page.get_text("dict")["blocks"]:
+                for ln in b.get("lines", []):
+                    for sp in ln["spans"]:
+                        t = sp["text"].strip()
+                        if len(t) > 3 and (best is None or sp["size"] > best[0]):
+                            best = (sp["size"], t)
+            if best and best[0] >= 14:
+                toc.append({"level": 1, "title": best[1][:120], "page": i + 1})
+    items, prev = [], 0
+    for t in toc or []:
+        lvl = max(1, min(int(t.get("level", 1)), prev + 1))
+        page = max(1, min(int(t.get("page", 1)), doc.page_count))
+        items.append([lvl, str(t.get("title") or f"Trang {page}"), page])
+        prev = lvl
+    if not items:
+        raise ConvertError("E_NO_BOOKMARK", "Không có mục lục để ghi", "Thêm mục hoặc bật tự tạo từ nguồn")
+    doc.set_toc(items)
+    dst = out_dir / f"{src.stem}.pdf"
+    _save(doc, dst)
+    doc.close()
+    return [out(dst, "pdf", bookmarks=len(items))]
+
+
+def list_extractable(path: Path, ctx: Ctx | None = None) -> dict:
+    """Liệt kê nội dung có thể trích: ảnh (xref, trang, kích thước), tệp đính kèm, bookmark, số trang chữ."""
+    doc = open_pdf(path, ctx or Ctx())
+    images, seen = [], set()
+    for p in range(doc.page_count):
+        for img in doc[p].get_images(full=True):
+            xref = img[0]
+            if xref in seen:
+                continue
+            seen.add(xref)
+            w, h = img[2], img[3]
+            if w < 32 or h < 32:
+                continue
+            try:
+                size = len(doc.xref_stream_raw(xref) or b"")
+            except Exception:  # noqa: BLE001
+                size = None
+            images.append({"xref": xref, "page": p + 1, "width": w, "height": h, "size": size,
+                           "ext": {"DCTDecode": "jpg", "JPXDecode": "jp2"}.get(img[8], "png")})
+    atts = []
+    for name in doc.embfile_names():
+        info = doc.embfile_info(name)
+        atts.append({"name": info.get("filename") or name, "size": info.get("size")})
+    toc = [{"level": a, "title": b, "page": c} for a, b, c in doc.get_toc()]
+    text_pages = sum(1 for p in doc if p.get_text().strip())
+    n = doc.page_count
+    doc.close()
+    return {"images": images, "attachments": atts, "bookmarks": toc, "text_pages": text_pages, "pages": n}
 
 
 # ------------------------------------------------------------------ trích xuất
@@ -618,12 +695,13 @@ def extract(inputs, out_dir: Path, opts: dict, ctx: Ctx):
     res = []
     min_px = int(opts.get("min_image_px", 32))
     sel = parse_pages(opts.get("pages"), doc.page_count)
+    only_xrefs = set(int(x) for x in (opts.get("xrefs") or []))
     if "images" in what:
         seen = set()
         for p in sel:
             for img in doc[p].get_images(full=True):
                 xref = img[0]
-                if xref in seen:
+                if xref in seen or (only_xrefs and xref not in only_xrefs):
                     continue
                 seen.add(xref)
                 try:

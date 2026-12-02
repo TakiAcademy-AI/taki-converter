@@ -7,7 +7,12 @@ import traceback
 from pathlib import Path
 
 
+_EMIT = False   # chỉ in JSON lines khi chạy như tiến trình worker riêng
+
+
 def emit(obj: dict):
+    if not _EMIT:
+        return
     sys.stdout.write(json.dumps(obj, ensure_ascii=False) + "\n")
     sys.stdout.flush()
 
@@ -106,6 +111,8 @@ def run(spec: dict) -> dict:
 
 
 def main():
+    global _EMIT
+    _EMIT = True
     spec = json.loads(sys.stdin.read())
     apply_limits(spec.get("settings", {}))
     from .converters.base import ConvertError

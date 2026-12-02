@@ -33,6 +33,8 @@ DEFAULT_SETTINGS = {
     "conflict_policy": "suffix",       # suffix | skip | overwrite
     "allow_online_downloads": False,
     "onboarding_done": False,
+    "font_size": 14,
+    "report_hide_paths": True,
     "taki_apps": {"office_viet": "", "image_batch": "", "knowledge_os_inbox": ""},
 }
 

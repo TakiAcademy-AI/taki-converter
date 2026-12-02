@@ -6,40 +6,19 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; frame-src 'self'; object-src 'none'">
 <title>TAKI CONVERTER</title>
 <link rel="stylesheet" href="/static/app.css">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230f62fe'/%3E%3Cpath d='M9 11h14M16 11v12' stroke='white' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232456d6'/%3E%3Cpath d='M9 6h9v17H9zM18 13h6v13h-9' stroke='white' stroke-width='2' fill='none'/%3E%3C/svg%3E">
 </head>
 <body data-token="__TAKI_TOKEN__" data-version="__TAKI_VERSION__">
 <a class="skip" href="#main">Bỏ qua đến nội dung</a>
-<div class="app">
-  <nav class="sidebar" aria-label="Điều hướng chính">
-    <div class="brand"><span class="logo" aria-hidden="true">T</span><div><b>TAKI</b> CONVERTER<small id="ver"></small></div></div>
-    <a href="#/" data-nav="home"><i>⌂</i><span>Trang chủ</span><kbd>1</kbd></a>
-    <a href="#/workspace" data-nav="workspace"><i>⇄</i><span>Chuyển đổi lô</span><kbd>2</kbd></a>
-    <a href="#/pdf" data-nav="pdf"><i>▤</i><span>Công cụ PDF</span><kbd>3</kbd></a>
-    <a href="#/ocr" data-nav="ocr"><i>◎</i><span>OCR & rà soát</span><kbd>4</kbd></a>
-    <a href="#/tables" data-nav="tables"><i>▦</i><span>Trích bảng</span><kbd>5</kbd></a>
-    <a href="#/jobs" data-nav="jobs"><i>☰</i><span>Hàng đợi & lịch sử</span><kbd>6</kbd></a>
-    <a href="#/presets" data-nav="presets"><i>★</i><span>Preset & quy trình</span><kbd>7</kbd></a>
-    <a href="#/archive" data-nav="archive"><i>⛁</i><span>PDF/A · EPUB · Metadata</span><kbd>8</kbd></a>
-    <a href="#/watch" data-nav="watch"><i>◉</i><span>Thư mục theo dõi</span><kbd>9</kbd></a>
-    <div class="nav-sep"></div>
-    <a href="#/designs" data-nav="designs"><i>🖼</i><span>Thiết kế màn hình</span></a>
-    <a href="#/capabilities" data-nav="capabilities"><i>✓</i><span>Năng lực</span></a>
-    <a href="#/settings" data-nav="settings"><i>⚙</i><span>Cài đặt</span></a>
-    <div class="side-foot">
-      <span id="offline-badge" class="badge ok" title="Mọi xử lý chạy trên máy">● Offline · cục bộ</span>
-      <button id="theme-toggle" class="ghost small" aria-label="Đổi giao diện sáng/tối">◐</button>
-    </div>
-  </nav>
-  <main id="main" tabindex="-1"></main>
-</div>
+<div id="app"></div>
 <div id="modal-root"></div>
-<div id="toasts" role="status" aria-live="polite"></div>
+<div id="toasts" aria-live="polite"></div>
 <script src="/static/app.js"></script>
-<script src="/static/views-home.js"></script>
-<script src="/static/views-workspace.js"></script>
-<script src="/static/views-jobs.js"></script>
-<script src="/static/views-designs.js"></script>
-<script src="/static/views-tools.js"></script>
+<script src="/static/v-start.js"></script>
+<script src="/static/v-workspace.js"></script>
+<script src="/static/v-pages.js"></script>
+<script src="/static/v-ocr.js"></script>
+<script src="/static/v-jobs.js"></script>
+<script src="/static/v-manage.js"></script>
 </body>
 </html>

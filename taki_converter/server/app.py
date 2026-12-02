@@ -609,6 +609,200 @@ def create_app(start_workers: bool = True) -> FastAPI:
             info = json.loads(json.dumps(info, ensure_ascii=False).replace(home, "~"))
         return info
 
+    # ------------------------------------------------------------------ bổ sung cho giao diện D01–D56
+    @app.post("/api/scan")
+    def scan(body: dict = Body(...)):
+        """Quét thư mục (chưa kiểm định dạng) để xem trước cây nguồn — D05."""
+        sc = scan_inputs(body.get("paths", []), recursive=body.get("recursive", True),
+                         include_hidden=body.get("include_hidden", False),
+                         exts=set(body.get("formats") or []) or None, exclude_dirs=body.get("exclude_dirs"),
+                         max_files=int(body.get("max_files", 20000)))
+        return sc
+
+    @app.post("/api/preview/convert")
+    def preview_convert(body: dict = Body(...)):
+        """Chạy thử một tuyến trên một tệp vào vùng cache (không ghi ra đích) để xem trước bản xuất."""
+        from ..worker import run as worker_run
+        path = body["path"]
+        steps = body.get("steps") or [{"op": body.get("op"), "options": body.get("options") or {}}]
+        if any(st.get("op") not in capability.OP_INDEX for st in steps):
+            raise HTTPException(400, "Tuyến không hợp lệ")
+        opts = steps
+        key = hashlib.sha256(json.dumps([path, steps, fingerprint(Path(path))], sort_keys=True,
+                                        ensure_ascii=False).encode()).hexdigest()[:16]
+        stage = config.app_data_dir() / "cache" / "preview-convert" / key
+        manifest = stage / "result.json"
+        if manifest.exists():
+            res = json.loads(manifest.read_text("utf-8"))
+        else:
+            shutil.rmtree(stage, ignore_errors=True)
+            stage.mkdir(parents=True)
+            pw = body.get("password")
+            res = worker_run({"inputs": [path], "steps": steps, "staging": str(stage),
+                              "settings": config.load_settings(), "passwords": {path: pw} if pw else {}})
+            manifest.write_text(json.dumps(res, ensure_ascii=False, default=str), "utf-8")
+        outs = []
+        for o in res["outputs"]:
+            item = {k: v for k, v in o.items() if k in ("path", "format", "page", "sheet", "units", "size_before",
+                                                         "size_after", "verification", "validation", "redactions")}
+            p2 = Path(o["path"])
+            if o["format"] in ("md", "txt", "html", "csv", "tsv", "json") and p2.is_file():
+                item["text"] = p2.read_text("utf-8", errors="replace")[:8000]
+            outs.append(item)
+        return {"outputs": outs, "warnings": res.get("warnings", [])}
+
+    @app.post("/api/pdf/search")
+    def pdf_search(body: dict = Body(...)):
+        """Tìm chữ trong lớp chữ PDF (kiểm PDF tìm kiếm được — D32)."""
+        import pymupdf
+        from ..converters.base import open_pdf
+        q = (body.get("query") or "").strip()
+        pw = body.get("password")
+        doc = open_pdf(Path(body["path"]), Ctx(passwords={body["path"]: pw} if pw else {}))
+        hits = []
+        if q:
+            for i, page in enumerate(doc):
+                for r in page.search_for(q):
+                    hits.append({"page": i + 1, "rect": [r.x0, r.y0, r.x1, r.y1],
+                                 "size": [page.rect.width, page.rect.height]})
+        n = doc.page_count
+        with_text = sum(1 for p in doc if p.get_text().strip())
+        doc.close()
+        return {"hits": hits, "pages": n, "pages_with_text": with_text}
+
+    @app.post("/api/pdf/extract-list")
+    def extract_list(body: dict = Body(...)):
+        from ..converters.pdf_ops import list_extractable
+        pw = body.get("password")
+        return list_extractable(Path(body["path"]), Ctx(passwords={body["path"]: pw} if pw else {}))
+
+    @app.get("/api/pdf/xref-image")
+    def xref_image(path: str, xref: int, password: str | None = None):
+        import pymupdf
+        from ..converters.base import open_pdf
+        doc = open_pdf(Path(path), Ctx(passwords={path: password} if password else {}))
+        pix = pymupdf.Pixmap(doc, int(xref))
+        if pix.n - pix.alpha >= 4:
+            pix = pymupdf.Pixmap(pymupdf.csRGB, pix)
+        data = pix.tobytes("png")
+        doc.close()
+        return Response(data, media_type="image/png")
+
+    @app.get("/api/watch/{rid}/log")
+    def watch_log(rid: str):
+        """Nhật ký tự động — D53: tệp đã xử lý (kèm trạng thái task) và tệp đang chờ ổn định."""
+        st = S.manager.store
+        rule = next((r for r in st.watch_rules() if r["id"] == rid), None)
+        if not rule:
+            raise HTTPException(404)
+        rows = []
+        for s0 in st.seen_list(rid, 300):
+            task = next((t for t in st.tasks(s0["job_id"]) if s0["path"] in t["inputs"]), None) if s0["job_id"] else None
+            rows.append({"time": s0["processed_at"], "path": s0["path"], "job_id": s0["job_id"],
+                         "status": task["status"] if task else s0["status"],
+                         "route": (task.get("input_meta") or {}).get("route") if task else None,
+                         "output": (task.get("outputs") or [{}])[0].get("path") if task and task.get("outputs") else None,
+                         "error": task.get("error_message") if task else None, "task_id": task["id"] if task else None})
+        try:
+            pending = [p for p in S.watcher.scan_rule(rule, submit=False) if p["state"] != "sẵn sàng"]
+        except Exception:  # noqa: BLE001
+            pending = []
+        return {"rule": rule, "rows": rows, "pending": pending}
+
+    @app.post("/api/diagnostics/run")
+    def diagnostics_run():
+        """Chạy kiểm tra mẫu thật trên máy — D56."""
+        import tempfile
+        items = []
+        st = config.load_settings()
+        items.append({"label": "Giao diện desktop", "status": "ok", "detail": f"Dịch vụ cục bộ · {config.platform_key()}"})
+        with tempfile.TemporaryDirectory(prefix="taki-diag-") as d:
+            d = Path(d)
+            try:
+                from docx import Document
+                doc = Document()
+                doc.add_heading("Kiểm tra TAKI CONVERTER", 1)
+                doc.add_paragraph("Tiếng Việt có dấu: Cộng hòa xã hội chủ nghĩa Việt Nam.")
+                src = d / "kiem-tra.docx"
+                doc.save(str(src))
+                from ..worker import run as worker_run
+                from ..core.verify import verify_output
+                r = worker_run({"inputs": [str(src)], "steps": [{"op": "office.doc_to_pdf"}], "staging": str(d / "o"),
+                                "settings": st})
+                v = verify_output(r["outputs"][0]["path"], "pdf")
+                items.append({"label": "Office → PDF", "status": "verified" if v["ok"] else "error",
+                              "detail": "Đọc lại được kết quả mẫu" if v["ok"] else "Không đọc lại được"})
+            except Exception as e:  # noqa: BLE001
+                items.append({"label": "Office → PDF", "status": "error", "detail": str(getattr(e, "message", e))[:200]})
+        from ..converters.ocr import test_language
+        langs = [l["code"] for l in engines.ocr_languages()]
+        res = [test_language(c) for c in ("vie", "eng") if c in langs]
+        ok = res and all(x.get("ok") for x in res)
+        items.append({"label": "OCR Việt + Anh", "status": "verified" if ok else ("warning" if res else "error"),
+                      "detail": "; ".join(f"{x.get('got', x.get('error', ''))[:60]}" for x in res) or "Thiếu gói OCR"})
+        tmp = config.app_data_dir() / "tmp"
+        free = shutil.disk_usage(tmp).free
+        items.append({"label": "Dung lượng tạm", "status": "ok" if free > 1 << 30 else "warning",
+                      "detail": f"{free / (1 << 30):.1f} GB khả dụng"})
+        last = S.manager.store.jobs(1)
+        if last:
+            j = last[0]
+            items.append({"label": "Lô gần nhất", "status": {"done": "ok", "warning": "warning"}.get(j["status"], j["status"]),
+                          "detail": j["name"]})
+        return {"items": items}
+
+    @app.post("/api/ocr/preprocess")
+    def ocr_preprocess(body: dict = Body(...)):
+        """Xem trước làm sạch bản scan (D30): ảnh sau tiền xử lý + góc nghiêng tự nhận."""
+        import base64
+        from ..converters import ocr
+        path, pageno = Path(body["path"]), int(body.get("page", 1))
+        pw = body.get("password")
+        ctx = Ctx(passwords={str(path): pw} if pw else {})
+        _, im, _, ptype = next(iter(ocr.page_images(path, ctx, str(pageno), int(body.get("dpi", 150)))))
+        opts = body.get("options") or {}
+        auto = ocr.estimate_skew(im)
+        proc, tf = ocr.preprocess(im, opts)
+        proc.thumbnail((1400, 1400))
+        buf = io.BytesIO()
+        proc.save(buf, "PNG")
+        return {"image": "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode(), "auto_angle": round(auto, 1),
+                "applied_angle": round(tf.get("angle", 0), 1), "page_type": ptype}
+
+    @app.get("/api/cache/size")
+    def cache_size():
+        total = 0
+        for sub in ("cache", "tmp"):
+            for f in (config.app_data_dir() / sub).rglob("*"):
+                if f.is_file():
+                    try:
+                        total += f.stat().st_size
+                    except OSError:
+                        pass
+        return {"bytes": total}
+
+    @app.post("/api/demo")
+    def demo():
+        """Tạo bộ dữ liệu MẪU trong thư mục dữ liệu ứng dụng — nút “Dùng tệp demo” (D03-empty)."""
+        from ..demo import main as make_demo
+        root = config.app_data_dir() / "demo"
+        make_demo(root)
+        return {"root": str(root)}
+
+    @app.get("/api/jobs/{jid}/reopen")
+    def reopen(jid: str):
+        """Mở lại lô từ lịch sử: trả lại danh sách nguồn và cấu hình đã đóng băng — D40."""
+        job = S.manager.store.job(jid)
+        if not job:
+            raise HTTPException(404)
+        files, seen = [], set()
+        for t in S.manager.store.tasks(jid):
+            for p in t["inputs"]:
+                if p not in seen and Path(p).exists():
+                    seen.add(p)
+                    files.append(p)
+        return {"files": files, "config": job["config"], "name": job["name"], "preset_id": job["preset_id"]}
+
     return app
 
 

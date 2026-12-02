@@ -154,6 +154,7 @@ def plan(files: list[dict], cfg: dict, passwords: dict | None = None) -> dict:
             key = str(final).lower()
             if exists or key in taken:
                 conflict = out["conflict"]
+                po["conflict_with"] = str(final)
                 if conflict == "suffix":
                     final = unique_path(final, taken)
                     po["path"] = str(final)

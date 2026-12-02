@@ -52,6 +52,12 @@ def info(path: Path, password: str | None = None) -> dict:
             doc.close()
         elif fmt in OFFICE:
             res["units"] = base.get("units")
+            try:
+                import pymupdf
+                with pymupdf.open(str(_office_pdf(path))) as d:
+                    res["pdf_pages"] = d.page_count
+            except Exception:  # noqa: BLE001
+                pass
             if fmt in ("xlsx",):
                 res["sheets"] = (base.get("units") or {}).get("names")
             if fmt == "pptx":
