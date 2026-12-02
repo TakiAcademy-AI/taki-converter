@@ -1,0 +1,22 @@
+{
+  "taki_preset": 1,
+  "schema_version": 3,
+  "preset": {
+    "name": "Tài liệu cho AI Agent",
+    "description": "Mọi tài liệu → Markdown có ghi nguồn, đánh dấu trang, tự OCR bản scan",
+    "pipelines": [
+      [
+        {
+          "op": "auto.to_md",
+          "options": {
+            "auto_ocr": true
+          }
+        }
+      ]
+    ],
+    "output": {
+      "mode": "mirror",
+      "template": "{name}.{format}"
+    }
+  }
+}

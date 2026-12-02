@@ -1,0 +1,33 @@
+{
+  "taki_preset": 1,
+  "schema_version": 3,
+  "preset": {
+    "name": "Đóng gói khóa học",
+    "description": "Word/Slide/Excel → PDF, đánh số trang, đóng dấu bản quyền (dùng thêm Công cụ PDF → Gộp để ra một bộ có bookmark)",
+    "pipelines": [
+      [
+        {
+          "op": "auto.to_pdf"
+        },
+        {
+          "op": "pdf.page_numbers",
+          "options": {
+            "format": "Trang {n}/{total}"
+          }
+        },
+        {
+          "op": "pdf.watermark",
+          "options": {
+            "text": "TAKI Academy",
+            "opacity": 0.12,
+            "font_size": 40
+          }
+        }
+      ]
+    ],
+    "output": {
+      "mode": "folder",
+      "template": "{name}.{format}"
+    }
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "taki_preset": 1,
+  "schema_version": 3,
+  "preset": {
+    "name": "Gửi hồ sơ qua email",
+    "description": "Chuyển về PDF và nén dưới 5 MB mỗi tệp",
+    "pipelines": [
+      [
+        {
+          "op": "auto.to_pdf"
+        },
+        {
+          "op": "pdf.compress",
+          "options": {
+            "preset": "email",
+            "target_kb": 5000
+          }
+        }
+      ]
+    ],
+    "output": {
+      "mode": "folder",
+      "template": "{name}_email.{format}"
+    }
+  }
+}

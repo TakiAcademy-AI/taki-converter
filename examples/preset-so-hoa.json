@@ -1,0 +1,35 @@
+{
+  "taki_preset": 1,
+  "schema_version": 3,
+  "preset": {
+    "name": "Số hóa hồ sơ",
+    "description": "Scan/ảnh → OCR Việt+Anh → PDF tìm kiếm được → nén → PDF/A-2b",
+    "pipelines": [
+      [
+        {
+          "op": "ocr.to_pdf",
+          "options": {
+            "lang": "vie+eng",
+            "deskew": true
+          }
+        },
+        {
+          "op": "pdf.compress",
+          "options": {
+            "preset": "print"
+          }
+        },
+        {
+          "op": "pdfa.create",
+          "options": {
+            "profile": "PDF/A-2b"
+          }
+        }
+      ]
+    ],
+    "output": {
+      "mode": "mirror",
+      "template": "{name}_so-hoa.{format}"
+    }
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "pipelines": [
+    [
+      {
+        "op": "slides.to_png",
+        "options": {
+          "slides": "2-4",
+          "width_px": 1920
+        }
+      }
+    ],
+    [
+      {
+        "op": "slides.to_pdf"
+      }
+    ]
+  ],
+  "output": {
+    "mode": "mirror",
+    "dir": "/duong/dan/ket-qua",
+    "template": "{name}.{format}",
+    "conflict": "suffix"
+  },
+  "per_group": {
+    "slide": {
+      "dpi": 200
+    }
+  },
+  "error_policy": "continue",
+  "max_retries": 1
+}

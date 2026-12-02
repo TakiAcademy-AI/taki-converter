@@ -1,0 +1,19 @@
+{
+  "taki_preset": 1,
+  "schema_version": 3,
+  "preset": {
+    "name": "Bóc bảng báo cáo",
+    "description": "Trích bảng từ PDF có chữ hoặc scan → XLSX, giữ mã có số 0 đầu",
+    "pipelines": [
+      [
+        {
+          "op": "tables.to_xlsx"
+        }
+      ]
+    ],
+    "output": {
+      "mode": "folder",
+      "template": "{name}.{format}"
+    }
+  }
+}

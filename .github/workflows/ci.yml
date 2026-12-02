@@ -1,0 +1,25 @@
+name: ci
+on: [push, pull_request, workflow_dispatch]
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - name: Engine (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libreoffice-core libreoffice-writer libreoffice-calc libreoffice-impress tesseract-ocr tesseract-ocr-vie pandoc ghostscript fonts-dejavu
+      - name: Engine (macOS)
+        if: runner.os == 'macOS'
+        run: brew install tesseract tesseract-lang pandoc ghostscript && brew install --cask libreoffice
+      - name: Engine (Windows)
+        if: runner.os == 'Windows'
+        run: choco install -y libreoffice-fresh pandoc ghostscript tesseract --no-progress
+      - run: pip install -e ".[dev]"
+      - run: python -m taki_converter doctor
+      - run: python -m pytest -q

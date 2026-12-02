@@ -1,0 +1,19 @@
+{
+  "name": "Hộp thư scan",
+  "folder": "/duong/dan/thu-muc-scan",
+  "formats": [
+    "pdf",
+    "jpg",
+    "png",
+    "tiff"
+  ],
+  "preset_id": "so-hoa",
+  "stable_sec": 5,
+  "recursive": false,
+  "output": {
+    "dir": "/duong/dan/ket-qua-so-hoa",
+    "mode": "folder",
+    "conflict": "suffix"
+  },
+  "enabled": true
+}

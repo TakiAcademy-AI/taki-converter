@@ -1,0 +1,27 @@
+{
+  "taki_preset": 1,
+  "schema_version": 3,
+  "preset": {
+    "name": "Xuất slide cho Content",
+    "description": "Slide → PNG 1920px (đánh số 001…) và PDF từ cùng nguồn",
+    "pipelines": [
+      [
+        {
+          "op": "slides.to_png",
+          "options": {
+            "width_px": 1920
+          }
+        }
+      ],
+      [
+        {
+          "op": "slides.to_pdf"
+        }
+      ]
+    ],
+    "output": {
+      "mode": "folder",
+      "template": "{name}.{format}"
+    }
+  }
+}
