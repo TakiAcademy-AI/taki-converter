@@ -3,7 +3,7 @@
 Môi trường chạy: Linux x86_64 (container), Python 3.13, LibreOffice 24.2, Tesseract 5.3.4 (vie, eng), Pandoc 3.1.3,
 Ghostscript 10.02, PyMuPDF 2.2 (MuPDF 1.28.6). Không có veraPDF.
 
-Lệnh: `python -m pytest -q` → **28 passed** (≈ 2 phút 20 giây).
+Lệnh: `python -m pytest -q` → **29 passed** (≈ 2 phút 20 giây).
 
 ## Kịch bản nghiệm thu
 
@@ -44,5 +44,5 @@ JavaScript. Bố cục hẹp chuyển sang drawer.
 2. **Bản đóng gói PyInstaller**: spec/script đã có, chưa build và chưa kiểm cài sạch.
 3. **veraPDF**: chưa có trên máy kiểm, nên PDF/A chỉ được kiểm bằng bộ kiểm nội bộ.
 4. **pywebview**: chưa thử cửa sổ native. Đã thử chế độ trình duyệt.
-5. **Màn hình D01–D56**: thiếu tệp đặc tả 02, ánh xạ tạm theo mã S (xem `ANH_XA_MAN_HINH.md`).
+5. **Màn hình D01–D56**: 72 ảnh thiết kế đã nhúng vào app và ánh xạ sang màn hình thật (`ANH_XA_MAN_HINH.md`). Giao diện thực tế chưa được dựng lại khớp từng chi tiết với thiết kế.
 6. **Tích hợp ứng dụng TAKI thật**: chưa thử với bản cài thật; nhánh dự phòng (tạo gói `.zip` thủ công) đã chạy.

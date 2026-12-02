@@ -5,7 +5,7 @@ sau khi đã có engine và gói ngôn ngữ.
 
 Luồng chính: **Thêm tệp → kiểm trước → chọn đầu ra → xem thử → chạy lô → kiểm kết quả → mở thư mục.**
 
-> Trạng thái: bản 1.0.0. Bộ kiểm thử (28 test, bao phủ AC01–AC18) **đạt trên Linux**. **Windows và macOS chưa được xác minh**: mã đã
+> Trạng thái: bản 1.0.0. Bộ kiểm thử (29 test, bao phủ AC01–AC18) **đạt trên Linux**. **Windows và macOS chưa được xác minh**: mã đã
 > xử lý khác biệt giữa các nền tảng và có sẵn CI ba hệ, nhưng chưa có lần chạy nào trên hai hệ này.
 > Chi tiết: [docs/KET_QUA_KIEM_THU.md](docs/KET_QUA_KIEM_THU.md).
 
@@ -144,7 +144,7 @@ giấy phép thương mại.
 - [docs/MA_TRAN_TINH_NANG.md](docs/MA_TRAN_TINH_NANG.md): F01–F18 ánh xạ tuyến, màn hình, dữ liệu, điều kiện nền tảng, nghiệm thu
 - [docs/MA_TRAN_NANG_LUC.md](docs/MA_TRAN_NANG_LUC.md): năng lực theo tuyến và hệ điều hành (sinh tự động)
 - [docs/KET_QUA_KIEM_THU.md](docs/KET_QUA_KIEM_THU.md): kết quả AC01–AC18, những gì đã thử, chưa xác minh, còn thiếu
-- [docs/ANH_XA_MAN_HINH.md](docs/ANH_XA_MAN_HINH.md): danh sách màn hình và ánh xạ mã
+- [docs/ANH_XA_MAN_HINH.md](docs/ANH_XA_MAN_HINH.md): ánh xạ 72 ảnh thiết kế D01–D56 (đã nhúng trong app, menu “Thiết kế màn hình”) sang màn hình thật
 - [examples/](examples/): cấu hình mẫu (preset, quy tắc thư mục theo dõi)
 
 ## Dữ liệu trên máy

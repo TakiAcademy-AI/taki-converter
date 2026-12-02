@@ -35,7 +35,7 @@ taki-converter = "taki_converter.cli:main"
 include = ["taki_converter*"]
 
 [tool.setuptools.package-data]
-taki_converter = ["ui/static/*"]
+taki_converter = ["ui/static/*", "ui/static/designs/*", "ui/static/designs/*/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -407,3 +407,16 @@ def test_f15_multistep_pipeline_word_pdf_numbers_watermark_compress(samples, man
     with pymupdf.open(pdf) as d:
         text = d[0].get_text()
     assert "MẪU" in text and "Trang 1/1" in text
+
+
+def test_design_screens_embedded_and_served():
+    from fastapi.testclient import TestClient
+    from taki_converter.server.app import create_app
+    c = TestClient(create_app(start_workers=False))
+    m = c.get("/static/designs/manifest.json").json()
+    assert len(m["screens"]) == 72
+    assert {s["id"] for s in m["screens"] if not s["is_state"]} == {f"D{i:02d}" for i in range(1, 57)}
+    r = c.get("/static/" + m["screens"][0]["image"])
+    assert r.status_code == 200 and r.content[:8] == b"\x89PNG\r\n\x1a\n"
+    assert c.get("/static/../server/app.py").status_code == 404
+    assert c.get("/static/%2e%2e/server/app.py").status_code == 404

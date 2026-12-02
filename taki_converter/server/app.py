@@ -71,12 +71,13 @@ def create_app(start_workers: bool = True) -> FastAPI:
         html = (STATIC / "index.html").read_text("utf-8")
         return html.replace("__TAKI_TOKEN__", TOKEN).replace("__TAKI_VERSION__", __version__)
 
-    @app.get("/static/{name}")
+    @app.get("/static/{name:path}")
     def static(name: str):
         p = (STATIC / name).resolve()
-        if STATIC not in p.parents or not p.exists():
+        if STATIC.resolve() not in p.parents or not p.is_file():
             raise HTTPException(404)
-        return FileResponse(p, headers={"Cache-Control": "no-cache"})
+        cache = "max-age=86400" if name.startswith("designs/") else "no-cache"
+        return FileResponse(p, headers={"Cache-Control": cache})
 
     # ------------------------------------------------------------------ trạng thái, năng lực
     @app.get("/api/status")

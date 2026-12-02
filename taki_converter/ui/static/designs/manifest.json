@@ -1,0 +1,1145 @@
+{
+ "source": "TAKI_CONVERTER_BO_72_MAN_HINH.zip",
+ "overview": "designs/overview/TAKI_CONVERTER_TONG_QUAN.png",
+ "screens": [
+  {
+   "id": "D01",
+   "base": "D01",
+   "name": "Chào mừng",
+   "features": [
+    "F01",
+    "F17"
+   ],
+   "state": "Chính",
+   "is_state": false,
+   "size": "1600 × 1000",
+   "image": "designs/desktop/TAKI_CONVERTER_D01.png",
+   "related": [],
+   "route": "#/"
+  },
+  {
+   "id": "D02",
+   "base": "D02",
+   "name": "Kiểm tra thành phần",
+   "features": [
+    "F01",
+    "F17"
+   ],
+   "state": "Chính",
+   "is_state": false,
+   "size": "1600 × 1000",
+   "image": "designs/desktop/TAKI_CONVERTER_D02.png",
+   "related": [],
+   "route": "#/"
+  },
+  {
+   "id": "D03",
+   "base": "D03",
+   "name": "Trang chủ",
+   "features": [
+    "F01"
+   ],
+   "state": "Chính",
+   "is_state": false,
+   "size": "1600 × 1000",
+   "image": "designs/desktop/TAKI_CONVERTER_D03_HOME.png",
+   "related": [
+    "D04"
+   ],
+   "route": "#/"
+  },
+  {
+   "id": "D04",
+   "base": "D04",
+   "name": "Thêm tệp hỗn hợp",
+   "features": [
+    "F02"
+   ],
+   "state": "Chính",
+   "is_state": false,
+   "size": "1600 × 1000",
+   "image": "designs/desktop/TAKI_CONVERTER_D04.png",
+   "related": [
+    "D03",
+    "D06"
+   ],
+   "route": "#/"
+  },
+  {
+   "id": "D05",
+   "base": "D05",
+   "name": "Quét thư mục",
+   "features": [
+    "F02",
+    "F14"
+   ],
+   "state": "Chính",
+   "is_state": false,
+   "size": "1600 × 1000",
+   "image": "designs/desktop/TAKI_CONVERTER_D05.png",
+   "related": [],
+   "route": "#/workspace"
+  },
+  {
+   "id": "D06",
+   "base": "D06",
+   "name": "Kiểm tra đầu vào",
+   "features": [
+    "F02",
+    "F12"
+   ],
+   "state": "Chính",
+   "is_state": false,
+   "size": "1600 × 1000",
+   "image": "designs/desktop/TAKI_CONVERTER_D06.png",
+   "related": [
+    "D04",
+    "D09"
+   ],
+   "route": "#/workspace"
+  },
+  {
+   "id": "D07",
+   "base": "D07",
+   "name": "Mở PDF có mật khẩu",
+   "features": [
+    "F02"
+   ],
+   "state": "Chính",
+   "is_state": false,
+   "size": "1600 × 1000",
+   "image": "designs/desktop/TAKI_CONVERTER_D07.png",
+   "related": [],
+   "route": "#/workspace"
+  },
+  {
+   "id": "D08",
+   "base": "D08",
+   "name": "Chọn định dạng đích",
+   "features": [
+    "F01",
+    "F03"
+   ],
+   "state": "Chính",
+   "is_state": false,
+   "size": "1600 × 1000",
+   "image": "designs/desktop/TAKI_CONVERTER_D08.png",
+   "related": [],
+   "route": "#/workspace"
+  },
+  {
+   "id": "D09",
+   "base": "D09",
+   "name": "Workspace ba vùng",
+   "features": [
+    "F03",
+    "F12"
+   ],
+   "state": "Chính",
+   "is_state": false,
+   "size": "1600 × 1000",
+   "image": "designs/desktop/TAKI_CONVERTER_D09_WORKSPACE.png",
+   "related": [
+    "D06",
+    "D11"
+   ],
+   "route": "#/workspace"
+  },
+  {
+   "id": "D10",
+   "base": "D10",
+   "name": "Đầu ra đa định dạng",
+   "features": [
+    "F03",
+    "F14"
+   ],
+   "state": "Chính",
+   "is_state": false,
+   "size": "1600 × 1000",
+   "image": "designs/desktop/TAKI_CONVERTER_D10.png",
+   "related": [],
+   "route": "#/workspace"
+  },
+  {
+   "id": "D11",
+   "base": "D11",
+   "name": "Word → PDF",
+   "features": [
+    "F04"
+   ],
+   "state": "Chính",
+   "is_state": false,
+   "size": "1600 × 1000",
+   "image": "designs/desktop/TAKI_CONVERTER_D11.png",
+   "related": [
+    "D09",
+    "D14"
+   ],
+   "route": "#/workspace"
+  },
+  {
+   "id": "D12",
+   "base": "D12",
+   "name": "Word → Markdown/HTML",
+   "features": [
+    "F04"
+   ],
+   "state": "Chính",
+   "is_state": false,
+   "size": "1600 × 1000",
+   "image": "designs/desktop/TAKI_CONVERTER_D12.png",
+   "related": [],
+   "route": "#/workspace"
+  },
+  {
+   "id": "D13",
+   "base": "D13",
+   "name": "TXT/Markdown/HTML → Word/PDF",
+   "features": [
+    "F04"
+   ],
+   "state": "Chính",
+   "is_state": false,
+   "size": "1600 × 1000",
+   "image": "designs/desktop/TAKI_CONVERTER_D13.png",
+   "related": [],
+   "route": "#/workspace"
+  },
+  {
+   "id": "D14",
+   "base": "D14",
+   "name": "Excel → PDF",
+   "features": [
+    "F05"
+   ],
+   "state": "Chính",
+   "is_state": false,
+   "size": "1600 × 1000",
+   "image": "designs/desktop/TAKI_CONVERTER_D14.png",
+   "related": [
+    "D11",
+    "D18"
+   ],
+   "route": "#/workspace"
+  },
+  {
+   "id": "D15",
+   "base": "D15",
+   "name": "Excel → CSV/TSV",
+   "features": [
+    "F05"
+   ],
+   "state": "Chính",
+   "is_state": false,
+   "size": "1600 × 1000",
+   "image": "designs/desktop/TAKI_CONVERTER_D15.png",
+   "related": [],
+   "route": "#/workspace"
+  },
+  {
+   "id": "D16",
+   "base": "D16",
+   "name": "CSV/TSV → Excel",
+   "features": [
+    "F05"
+   ],
+   "state": "Chính",
+   "is_state": false,
+   "size": "1600 × 1000",
+   "image": "designs/desktop/TAKI_CONVERTER_D16.png",
+   "related": [],
+   "route": "#/workspace"
+  },
+  {
+   "id": "D17",
+   "base": "D17",
+   "name": "JSON và dữ liệu dạng bảng",
+   "features": [
+    "F05"
+   ],
+   "state": "Chính",
+   "is_state": false,
+   "size": "1600 × 1000",
+   "image": "designs/desktop/TAKI_CONVERTER_D17.png",
+   "related": [],
+   "route": "#/workspace"
+  },
+  {
+   "id": "D18",
+   "base": "D18",
+   "name": "Slide → PDF/Ảnh",
+   "features": [
+    "F06"
+   ],
+   "state": "Chính",
+   "is_state": false,
+   "size": "1600 × 1000",
+   "image": "designs/desktop/TAKI_CONVERTER_D18.png",
+   "related": [
+    "D14",
+    "D41"
+   ],
+   "route": "#/workspace"
+  },
+  {
+   "id": "D19",
+   "base": "D19",
+   "name": "Ảnh → PDF/PPTX",
+   "features": [
+    "F06"
+   ],
+   "state": "Chính",
+   "is_state": false,
+   "size": "1600 × 1000",
+   "image": "designs/desktop/TAKI_CONVERTER_D19.png",
+   "related": [
+    "D22"
+   ],
+   "route": "#/workspace"
+  },
+  {
+   "id": "D20",
+   "base": "D20",
+   "name": "Kiểm tra PDF theo trang",
+   "features": [
+    "F07",
+    "F10"
+   ],
+   "state": "Chính",
+   "is_state": false,
+   "size": "1600 × 1000",
+   "image": "designs/desktop/TAKI_CONVERTER_D20.png",
+   "related": [
+    "D29",
+    "D33"
+   ],
+   "route": "#/workspace"
+  },
+  {
+   "id": "D21",
+   "base": "D21",
+   "name": "PDF → Word/văn bản/ảnh",
+   "features": [
+    "F07"
+   ],
+   "state": "Chính",
+   "is_state": false,
+   "size": "1600 × 1000",
+   "image": "designs/desktop/TAKI_CONVERTER_D21.png",
+   "related": [],
+   "route": "#/pdf"
+  },
+  {
+   "id": "D22",
+   "base": "D22",
+   "name": "Tổ chức và gộp trang",
+   "features": [
+    "F08"
+   ],
+   "state": "Chính",
+   "is_state": false,
+   "size": "1600 × 1000",
+   "image": "designs/desktop/TAKI_CONVERTER_D22_PDF_ORGANIZE.png",
+   "related": [
+    "D19",
+    "D24",
+    "D27"
+   ],
+   "route": "#/pdf"
+  },
+  {
+   "id": "D23",
+   "base": "D23",
+   "name": "Tách hoặc trích trang",
+   "features": [
+    "F08"
+   ],
+   "state": "Chính",
+   "is_state": false,
+   "size": "1600 × 1000",
+   "image": "designs/desktop/TAKI_CONVERTER_D23.png",
+   "related": [],
+   "route": "#/pdf"
+  },
+  {
+   "id": "D24",
+   "base": "D24",
+   "name": "Mục lục và bookmark",
+   "features": [
+    "F08"
+   ],
+   "state": "Chính",
+   "is_state": false,
+   "size": "1600 × 1000",
+   "image": "designs/desktop/TAKI_CONVERTER_D24.png",
+   "related": [
+    "D22",
+    "D26"
+   ],
+   "route": "#/pdf"
+  },
+  {
+   "id": "D25",
+   "base": "D25",
+   "name": "Nén PDF",
+   "features": [
+    "F09",
+    "F12"
+   ],
+   "state": "Chính",
+   "is_state": false,
+   "size": "1600 × 1000",
+   "image": "designs/desktop/TAKI_CONVERTER_D25.png",
+   "related": [
+    "D26",
+    "D38"
+   ],
+   "route": "#/pdf"
+  },
+  {
+   "id": "D26",
+   "base": "D26",
+   "name": "Watermark và số trang",
+   "features": [
+    "F09"
+   ],
+   "state": "Chính",
+   "is_state": false,
+   "size": "1600 × 1000",
+   "image": "designs/desktop/TAKI_CONVERTER_D26.png",
+   "related": [
+    "D24",
+    "D25"
+   ],
+   "route": "#/pdf"
+  },
+  {
+   "id": "D27",
+   "base": "D27",
+   "name": "Che dữ liệu",
+   "features": [
+    "F09"
+   ],
+   "state": "Chính",
+   "is_state": false,
+   "size": "1600 × 1000",
+   "image": "designs/desktop/TAKI_CONVERTER_D27.png",
+   "related": [
+    "D22",
+    "D27-check-failed"
+   ],
+   "route": "#/pdf"
+  },
+  {
+   "id": "D28",
+   "base": "D28",
+   "name": "Bảo vệ PDF và kiểm chữ ký",
+   "features": [
+    "F08",
+    "F09"
+   ],
+   "state": "Chính",
+   "is_state": false,
+   "size": "1600 × 1000",
+   "image": "designs/desktop/TAKI_CONVERTER_D28.png",
+   "related": [
+    "D27-check-failed",
+    "D41"
+   ],
+   "route": "#/pdf"
+  },
+  {
+   "id": "D29",
+   "base": "D29",
+   "name": "Cấu hình OCR",
+   "features": [
+    "F10"
+   ],
+   "state": "Chính",
+   "is_state": false,
+   "size": "1600 × 1000",
+   "image": "designs/desktop/TAKI_CONVERTER_D29.png",
+   "related": [
+    "D20",
+    "D29-missing"
+   ],
+   "route": "#/ocr"
+  },
+  {
+   "id": "D30",
+   "base": "D30",
+   "name": "Làm sạch bản scan",
+   "features": [
+    "F10"
+   ],
+   "state": "Chính",
+   "is_state": false,
+   "size": "1600 × 1000",
+   "image": "designs/desktop/TAKI_CONVERTER_D30.png",
+   "related": [
+    "D29-missing",
+    "D31"
+   ],
+   "route": "#/ocr"
+  },
+  {
+   "id": "D31",
+   "base": "D31",
+   "name": "Soát và sửa OCR",
+   "features": [
+    "F10"
+   ],
+   "state": "Chính",
+   "is_state": false,
+   "size": "1600 × 1000",
+   "image": "designs/desktop/TAKI_CONVERTER_D31_OCR_REVIEW.png",
+   "related": [
+    "D30",
+    "D32"
+   ],
+   "route": "#/ocr"
+  },
+  {
+   "id": "D32",
+   "base": "D32",
+   "name": "Xuất PDF tìm kiếm được",
+   "features": [
+    "F10",
+    "F12"
+   ],
+   "state": "Chính",
+   "is_state": false,
+   "size": "1600 × 1000",
+   "image": "designs/desktop/TAKI_CONVERTER_D32.png",
+   "related": [
+    "D31"
+   ],
+   "route": "#/ocr"
+  },
+  {
+   "id": "D33",
+   "base": "D33",
+   "name": "Vùng trích bảng",
+   "features": [
+    "F11"
+   ],
+   "state": "Chính",
+   "is_state": false,
+   "size": "1600 × 1000",
+   "image": "designs/desktop/TAKI_CONVERTER_D33.png",
+   "related": [
+    "D20",
+    "D34"
+   ],
+   "route": "#/tables"
+  },
+  {
+   "id": "D34",
+   "base": "D34",
+   "name": "Soát bảng và xuất Excel",
+   "features": [
+    "F11"
+   ],
+   "state": "Chính",
+   "is_state": false,
+   "size": "1600 × 1000",
+   "image": "designs/desktop/TAKI_CONVERTER_D34.png",
+   "related": [
+    "D33",
+    "D38"
+   ],
+   "route": "#/tables"
+  },
+  {
+   "id": "D35",
+   "base": "D35",
+   "name": "Trích nội dung và tệp đính kèm",
+   "features": [
+    "F11"
+   ],
+   "state": "Chính",
+   "is_state": false,
+   "size": "1600 × 1000",
+   "image": "designs/desktop/TAKI_CONVERTER_D35.png",
+   "related": [],
+   "route": "#/pdf"
+  },
+  {
+   "id": "D36",
+   "base": "D36",
+   "name": "So sánh và kiểm chất lượng",
+   "features": [
+    "F12"
+   ],
+   "state": "Chính",
+   "is_state": false,
+   "size": "1600 × 1000",
+   "image": "designs/desktop/TAKI_CONVERTER_D36.png",
+   "related": [
+    "D11-font",
+    "D38"
+   ],
+   "route": "#/jobs"
+  },
+  {
+   "id": "D37",
+   "base": "D37",
+   "name": "Đang chuyển đổi",
+   "features": [
+    "F13"
+   ],
+   "state": "Chính",
+   "is_state": false,
+   "size": "1600 × 1000",
+   "image": "designs/desktop/TAKI_CONVERTER_D37.png",
+   "related": [
+    "D41",
+    "D38"
+   ],
+   "route": "#/jobs"
+  },
+  {
+   "id": "D38",
+   "base": "D38",
+   "name": "Kết quả lô",
+   "features": [
+    "F12",
+    "F13"
+   ],
+   "state": "Chính",
+   "is_state": false,
+   "size": "1600 × 1000",
+   "image": "designs/desktop/TAKI_CONVERTER_D38_BATCH_RESULTS.png",
+   "related": [
+    "D37",
+    "D25",
+    "D34",
+    "D36",
+    "D39",
+    "D41"
+   ],
+   "route": "#/jobs"
+  },
+  {
+   "id": "D39",
+   "base": "D39",
+   "name": "Chi tiết lỗi và chạy lại",
+   "features": [
+    "F13",
+    "F17"
+   ],
+   "state": "Chính",
+   "is_state": false,
+   "size": "1600 × 1000",
+   "image": "designs/desktop/TAKI_CONVERTER_D39.png",
+   "related": [
+    "D38",
+    "D37-paused"
+   ],
+   "route": "#/jobs"
+  },
+  {
+   "id": "D40",
+   "base": "D40",
+   "name": "Lịch sử chuyển đổi",
+   "features": [
+    "F13"
+   ],
+   "state": "Chính",
+   "is_state": false,
+   "size": "1600 × 1000",
+   "image": "designs/desktop/TAKI_CONVERTER_D40.png",
+   "related": [
+    "D53"
+   ],
+   "route": "#/jobs"
+  },
+  {
+   "id": "D41",
+   "base": "D41",
+   "name": "Vị trí và tên đầu ra",
+   "features": [
+    "F14"
+   ],
+   "state": "Chính",
+   "is_state": false,
+   "size": "1600 × 1000",
+   "image": "designs/desktop/TAKI_CONVERTER_D41.png",
+   "related": [
+    "D18",
+    "D37",
+    "D28",
+    "D38"
+   ],
+   "route": "#/workspace"
+  },
+  {
+   "id": "D42",
+   "base": "D42",
+   "name": "Trùng tên đầu ra",
+   "features": [
+    "F14"
+   ],
+   "state": "Chính",
+   "is_state": false,
+   "size": "1600 × 1000",
+   "image": "designs/desktop/TAKI_CONVERTER_D42.png",
+   "related": [],
+   "route": "#/workspace"
+  },
+  {
+   "id": "D43",
+   "base": "D43",
+   "name": "Thư viện preset",
+   "features": [
+    "F15"
+   ],
+   "state": "Chính",
+   "is_state": false,
+   "size": "1600 × 1000",
+   "image": "designs/desktop/TAKI_CONVERTER_D43.png",
+   "related": [
+    "D44"
+   ],
+   "route": "#/presets"
+  },
+  {
+   "id": "D44",
+   "base": "D44",
+   "name": "Sửa và trao đổi preset",
+   "features": [
+    "F15"
+   ],
+   "state": "Chính",
+   "is_state": false,
+   "size": "1600 × 1000",
+   "image": "designs/desktop/TAKI_CONVERTER_D44.png",
+   "related": [
+    "D43",
+    "D45"
+   ],
+   "route": "#/presets"
+  },
+  {
+   "id": "D45",
+   "base": "D45",
+   "name": "Trình dựng chuỗi chuyển đổi",
+   "features": [
+    "F15"
+   ],
+   "state": "Chính",
+   "is_state": false,
+   "size": "1600 × 1000",
+   "image": "designs/desktop/TAKI_CONVERTER_D45.png",
+   "related": [
+    "D44",
+    "D52"
+   ],
+   "route": "#/presets"
+  },
+  {
+   "id": "D46",
+   "base": "D46",
+   "name": "PDF/A và xác thực",
+   "features": [
+    "F16"
+   ],
+   "state": "Chính",
+   "is_state": false,
+   "size": "1600 × 1000",
+   "image": "designs/desktop/TAKI_CONVERTER_D46.png",
+   "related": [],
+   "route": "#/archive"
+  },
+  {
+   "id": "D47",
+   "base": "D47",
+   "name": "EPUB và mục lục",
+   "features": [
+    "F16"
+   ],
+   "state": "Chính",
+   "is_state": false,
+   "size": "1600 × 1000",
+   "image": "designs/desktop/TAKI_CONVERTER_D47.png",
+   "related": [],
+   "route": "#/archive"
+  },
+  {
+   "id": "D48",
+   "base": "D48",
+   "name": "Chỉnh metadata",
+   "features": [
+    "F16"
+   ],
+   "state": "Chính",
+   "is_state": false,
+   "size": "1600 × 1000",
+   "image": "designs/desktop/TAKI_CONVERTER_D48.png",
+   "related": [],
+   "route": "#/archive"
+  },
+  {
+   "id": "D49",
+   "base": "D49",
+   "name": "Cài đặt hiệu năng",
+   "features": [
+    "F17"
+   ],
+   "state": "Chính",
+   "is_state": false,
+   "size": "1600 × 1000",
+   "image": "designs/desktop/TAKI_CONVERTER_D49.png",
+   "related": [],
+   "route": "#/settings"
+  },
+  {
+   "id": "D50",
+   "base": "D50",
+   "name": "Quyền riêng tư và lịch sử",
+   "features": [
+    "F17"
+   ],
+   "state": "Chính",
+   "is_state": false,
+   "size": "1600 × 1000",
+   "image": "designs/desktop/TAKI_CONVERTER_D50.png",
+   "related": [],
+   "route": "#/settings"
+  },
+  {
+   "id": "D51",
+   "base": "D51",
+   "name": "Engine và gói OCR offline",
+   "features": [
+    "F01",
+    "F10",
+    "F17"
+   ],
+   "state": "Chính",
+   "is_state": false,
+   "size": "1600 × 1000",
+   "image": "designs/desktop/TAKI_CONVERTER_D51.png",
+   "related": [],
+   "route": "#/capabilities"
+  },
+  {
+   "id": "D52",
+   "base": "D52",
+   "name": "Thư mục theo dõi",
+   "features": [
+    "F18"
+   ],
+   "state": "Chính",
+   "is_state": false,
+   "size": "1600 × 1000",
+   "image": "designs/desktop/TAKI_CONVERTER_D52.png",
+   "related": [
+    "D45",
+    "D53"
+   ],
+   "route": "#/watch"
+  },
+  {
+   "id": "D53",
+   "base": "D53",
+   "name": "Nhật ký tự động",
+   "features": [
+    "F18"
+   ],
+   "state": "Chính",
+   "is_state": false,
+   "size": "1600 × 1000",
+   "image": "designs/desktop/TAKI_CONVERTER_D53.png",
+   "related": [
+    "D52",
+    "D40"
+   ],
+   "route": "#/watch"
+  },
+  {
+   "id": "D54",
+   "base": "D54",
+   "name": "CLI và chạy thử",
+   "features": [
+    "F18"
+   ],
+   "state": "Chính",
+   "is_state": false,
+   "size": "1600 × 1000",
+   "image": "designs/desktop/TAKI_CONVERTER_D54.png",
+   "related": [],
+   "route": null
+  },
+  {
+   "id": "D55",
+   "base": "D55",
+   "name": "Tích hợp bộ TAKI",
+   "features": [
+    "F18"
+   ],
+   "state": "Chính",
+   "is_state": false,
+   "size": "1600 × 1000",
+   "image": "designs/desktop/TAKI_CONVERTER_D55.png",
+   "related": [],
+   "route": "#/settings"
+  },
+  {
+   "id": "D56",
+   "base": "D56",
+   "name": "Chẩn đoán ứng dụng",
+   "features": [
+    "F12",
+    "F17"
+   ],
+   "state": "Chính",
+   "is_state": false,
+   "size": "1600 × 1000",
+   "image": "designs/desktop/TAKI_CONVERTER_D56.png",
+   "related": [],
+   "route": "#/settings"
+  },
+  {
+   "id": "D03-empty",
+   "base": "D03",
+   "name": "Trang chủ",
+   "features": [
+    "F01"
+   ],
+   "state": "Lần đầu mở app, lịch sử trống, dropzone là hành động chính và có tệp demo.",
+   "is_state": true,
+   "size": "1600 × 1000",
+   "image": "designs/states/TAKI_CONVERTER_D03-empty_HOME.png",
+   "related": [],
+   "route": "#/"
+  },
+  {
+   "id": "D05-scanning",
+   "base": "D05",
+   "name": "Quét thư mục",
+   "features": [
+    "F02",
+    "F14"
+   ],
+   "state": "Đang quét thư mục, hiện số tệp đã phát hiện, tiến độ không xác định, cho dừng quét.",
+   "is_state": true,
+   "size": "1600 × 1000",
+   "image": "designs/states/TAKI_CONVERTER_D05-scanning.png",
+   "related": [],
+   "route": "#/workspace"
+  },
+  {
+   "id": "D07-incorrect",
+   "base": "D07",
+   "name": "Mở PDF có mật khẩu",
+   "features": [
+    "F02"
+   ],
+   "state": "Mật khẩu không đúng, giữ tên tài liệu, focus trường nhập, có phương án bỏ qua.",
+   "is_state": true,
+   "size": "1600 × 1000",
+   "image": "designs/states/TAKI_CONVERTER_D07-incorrect.png",
+   "related": [],
+   "route": "#/workspace"
+  },
+  {
+   "id": "D09-compact",
+   "base": "D09",
+   "name": "Workspace ba vùng",
+   "features": [
+    "F03",
+    "F12"
+   ],
+   "state": "1280 × 800, queue thu gọn, inspector drawer, nút Chuyển đổi tất cả còn thấy.",
+   "is_state": true,
+   "size": "1280 × 800",
+   "image": "designs/states/TAKI_CONVERTER_D09-compact_WORKSPACE.png",
+   "related": [],
+   "route": "#/workspace"
+  },
+  {
+   "id": "D09-dark",
+   "base": "D09",
+   "name": "Workspace ba vùng",
+   "features": [
+    "F03",
+    "F12"
+   ],
+   "state": "Workspace tối, tài liệu preview giữ màu, cảnh báo và focus dễ phân biệt.",
+   "is_state": true,
+   "size": "1600 × 1000",
+   "image": "designs/states/TAKI_CONVERTER_D09-dark_WORKSPACE.png",
+   "related": [],
+   "route": "#/workspace"
+  },
+  {
+   "id": "D11-font",
+   "base": "D11",
+   "name": "Word → PDF",
+   "features": [
+    "F04"
+   ],
+   "state": "Thiếu font ở trang 4, tên font thay thế và hành động so sánh trang đó.",
+   "is_state": true,
+   "size": "1600 × 1000",
+   "image": "designs/states/TAKI_CONVERTER_D11-font.png",
+   "related": [
+    "D36"
+   ],
+   "route": "#/workspace"
+  },
+  {
+   "id": "D16-encoding",
+   "base": "D16",
+   "name": "CSV/TSV → Excel",
+   "features": [
+    "F05"
+   ],
+   "state": "Chữ tiếng Việt hiển thị sai, chọn encoding, preview cập nhật và xác nhận lại kiểu cột.",
+   "is_state": true,
+   "size": "1600 × 1000",
+   "image": "designs/states/TAKI_CONVERTER_D16-encoding.png",
+   "related": [],
+   "route": "#/workspace"
+  },
+  {
+   "id": "D22-signed",
+   "base": "D22",
+   "name": "Tổ chức và gộp trang",
+   "features": [
+    "F08"
+   ],
+   "state": "PDF có chữ ký số, hộp xác nhận về bản xuất và mở lại bản gốc.",
+   "is_state": true,
+   "size": "1600 × 1000",
+   "image": "designs/states/TAKI_CONVERTER_D22-signed_PDF_ORGANIZE.png",
+   "related": [],
+   "route": "#/pdf"
+  },
+  {
+   "id": "D27-check-failed",
+   "base": "D27",
+   "name": "Che dữ liệu",
+   "features": [
+    "F09"
+   ],
+   "state": "Kiểm redaction chưa đạt, nêu hạng mục cần xử lý, dẫn về rà vùng che.",
+   "is_state": true,
+   "size": "1600 × 1000",
+   "image": "designs/states/TAKI_CONVERTER_D27-check-failed.png",
+   "related": [
+    "D27",
+    "D28"
+   ],
+   "route": "#/pdf"
+  },
+  {
+   "id": "D29-missing",
+   "base": "D29",
+   "name": "Cấu hình OCR",
+   "features": [
+    "F10"
+   ],
+   "state": "Gói OCR Việt chưa có, chọn cài offline hoặc bỏ các trang scan khỏi tác vụ OCR.",
+   "is_state": true,
+   "size": "1600 × 1000",
+   "image": "designs/states/TAKI_CONVERTER_D29-missing.png",
+   "related": [
+    "D29",
+    "D30"
+   ],
+   "route": "#/ocr"
+  },
+  {
+   "id": "D31-low-confidence",
+   "base": "D31",
+   "name": "Soát và sửa OCR",
+   "features": [
+    "F10"
+   ],
+   "state": "Trang dài có nhiều vùng chưa chắc, bật bộ lọc và đưa focus vào từ tiếp theo cần sửa.",
+   "is_state": true,
+   "size": "1600 × 1000",
+   "image": "designs/states/TAKI_CONVERTER_D31-low-confidence_OCR_REVIEW.png",
+   "related": [],
+   "route": "#/ocr"
+  },
+  {
+   "id": "D37-paused",
+   "base": "D37",
+   "name": "Đang chuyển đổi",
+   "features": [
+    "F13"
+   ],
+   "state": "Hàng đợi tạm dừng lấy tác vụ mới, các tác vụ đang chạy vẫn hiển thị, nút tiếp tục.",
+   "is_state": true,
+   "size": "1600 × 1000",
+   "image": "designs/states/TAKI_CONVERTER_D37-paused.png",
+   "related": [
+    "D39",
+    "D38-recovered"
+   ],
+   "route": "#/jobs"
+  },
+  {
+   "id": "D38-recovered",
+   "base": "D38",
+   "name": "Kết quả lô",
+   "features": [
+    "F12",
+    "F13"
+   ],
+   "state": "Sau mở lại, các đầu ra đã hoàn tất được giữ; các task gián đoạn có thể tiếp tục.",
+   "is_state": true,
+   "size": "1600 × 1000",
+   "image": "designs/states/TAKI_CONVERTER_D38-recovered_BATCH_RESULTS.png",
+   "related": [
+    "D37-paused"
+   ],
+   "route": "#/jobs"
+  },
+  {
+   "id": "D41-no-space",
+   "base": "D41",
+   "name": "Vị trí và tên đầu ra",
+   "features": [
+    "F14"
+   ],
+   "state": "Thiếu dung lượng ở đích, hiện dung lượng khả dụng và lựa chọn đổi thư mục.",
+   "is_state": true,
+   "size": "1600 × 1000",
+   "image": "designs/states/TAKI_CONVERTER_D41-no-space.png",
+   "related": [],
+   "route": "#/workspace"
+  },
+  {
+   "id": "D46-invalid",
+   "base": "D46",
+   "name": "PDF/A và xác thực",
+   "features": [
+    "F16"
+   ],
+   "state": "Đã tạo PDF, chưa đạt PDF/A, chỉ rõ hạng mục lỗi và cho xuất báo cáo kiểm định.",
+   "is_state": true,
+   "size": "1600 × 1000",
+   "image": "designs/states/TAKI_CONVERTER_D46-invalid.png",
+   "related": [],
+   "route": "#/archive"
+  },
+  {
+   "id": "D52-loop",
+   "base": "D52",
+   "name": "Thư mục theo dõi",
+   "features": [
+    "F18"
+   ],
+   "state": "Đích nằm trong nguồn, hiện cách loại thư mục đích khỏi máy quét hoặc chọn đường dẫn khác.",
+   "is_state": true,
+   "size": "1600 × 1000",
+   "image": "designs/states/TAKI_CONVERTER_D52-loop.png",
+   "related": [],
+   "route": "#/watch"
+  }
+ ]
+}

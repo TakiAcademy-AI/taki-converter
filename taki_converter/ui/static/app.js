@@ -165,6 +165,7 @@ async function render() {
   try { await loadBase(); } catch (e) { main.innerHTML = `<div class="card"><h2>Không kết nối được dịch vụ cục bộ</h2><p>${esc(e.message)}</p></div>`; return; }
   const fn = routes[name || "home"] || routes.home;
   await fn(main, arg ? decodeURIComponent(arg) : undefined);
+  if (typeof designChip === "function") designChip(routes[name] ? name : "home");
 }
 window.addEventListener("hashchange", render);
 
