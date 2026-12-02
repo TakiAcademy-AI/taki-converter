@@ -2,6 +2,9 @@
 from __future__ import annotations
 
 import io
+import shutil
+import tempfile
+import threading
 from pathlib import Path
 
 from .base import ConvertError, Ctx, open_pdf, soffice_convert
@@ -12,6 +15,17 @@ from ..core.fsutil import fingerprint
 OFFICE = {"docx", "doc", "odt", "rtf", "xlsx", "xls", "ods", "pptx", "ppt", "odp"}
 
 
+_LOCKS: dict[str, threading.Lock] = {}
+_LOCKS_GUARD = threading.Lock()
+
+
+def key_lock(key: str) -> threading.Lock:
+    """Khóa theo khóa cache: các yêu cầu đồng thời cho cùng tệp chờ nhau và dùng lại kết quả, không chạy LibreOffice song song
+    ghi đè lên nhau."""
+    with _LOCKS_GUARD:
+        return _LOCKS.setdefault(key, threading.Lock())
+
+
 def _office_pdf(path: Path) -> Path:
     cache = app_data_dir() / "cache" / "preview"
     cache.mkdir(parents=True, exist_ok=True)
@@ -19,11 +33,15 @@ def _office_pdf(path: Path) -> Path:
     out = cache / f"{key}.pdf"
     if out.exists():
         return out
-    d = cache / f"w-{key}"
-    pdf = soffice_convert(path, d, "pdf", timeout=180)
-    pdf.replace(out)
-    import shutil
-    shutil.rmtree(d, ignore_errors=True)
+    with key_lock("office-pdf:" + key):
+        if out.exists():
+            return out
+        d = Path(tempfile.mkdtemp(prefix=f"w-{key[:16]}-", dir=cache))
+        try:
+            pdf = soffice_convert(path, d, "pdf", timeout=180)
+            pdf.replace(out)
+        finally:
+            shutil.rmtree(d, ignore_errors=True)
     return out
 
 

@@ -5,7 +5,7 @@ sau khi đã có engine và gói ngôn ngữ.
 
 Luồng chính: **Thêm tệp → kiểm trước → chọn đầu ra → xem thử → chạy lô → kiểm kết quả → mở thư mục.**
 
-> Trạng thái: bản 1.0.0. Bộ kiểm thử (29 test, bao phủ AC01–AC18) **đạt trên Linux**. **Windows và macOS chưa được xác minh**: mã đã
+> Trạng thái: bản 1.0.0. Bộ kiểm thử (30 test, bao phủ AC01–AC18) **đạt trên Linux**. **Windows và macOS chưa được xác minh**: mã đã
 > xử lý khác biệt giữa các nền tảng và có sẵn CI ba hệ, nhưng chưa có lần chạy nào trên hai hệ này.
 > Chi tiết: [docs/KET_QUA_KIEM_THU.md](docs/KET_QUA_KIEM_THU.md).
 >

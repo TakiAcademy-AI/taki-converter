@@ -57,3 +57,18 @@ def test_html_sanitize():
     ctx = Ctx()
     out = sanitize_html("<p onclick='x()'>a</p><script>alert(1)</script><img src='http://e.com/a.png'>", __import__("pathlib").Path("."), True, ctx)
     assert "<script" not in out and "onclick" not in out and "src=\"http" not in out and "<img" not in out
+
+
+def test_office_preview_concurrent_requests(samples):
+    """Nhiều yêu cầu thumbnail cùng lúc cho một tệp Office không được làm hỏng lẫn nhau (lỗi 422 trước đây)."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    from taki_converter.converters import previews
+    from taki_converter.core.engines import soffice_path
+    if not soffice_path():
+        pytest.skip("Chưa có LibreOffice")
+    src = next(p for p in samples.rglob("*.pptx"))
+    with ThreadPoolExecutor(4) as ex:
+        res = list(ex.map(lambda i: previews.thumb(src, page=i % 3 + 1, width=200), range(6)))
+    assert all(r[:8] == b"\x89PNG\r\n\x1a\n" for r in res)
+    assert not list((previews.app_data_dir() / "cache" / "preview").glob("w-*"))

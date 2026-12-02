@@ -632,15 +632,17 @@ def create_app(start_workers: bool = True) -> FastAPI:
                                         ensure_ascii=False).encode()).hexdigest()[:16]
         stage = config.app_data_dir() / "cache" / "preview-convert" / key
         manifest = stage / "result.json"
-        if manifest.exists():
-            res = json.loads(manifest.read_text("utf-8"))
-        else:
-            shutil.rmtree(stage, ignore_errors=True)
-            stage.mkdir(parents=True)
-            pw = body.get("password")
-            res = worker_run({"inputs": [path], "steps": steps, "staging": str(stage),
-                              "settings": config.load_settings(), "passwords": {path: pw} if pw else {}})
-            manifest.write_text(json.dumps(res, ensure_ascii=False, default=str), "utf-8")
+        from ..converters.previews import key_lock
+        with key_lock("preview-convert:" + key):
+            if manifest.exists():
+                res = json.loads(manifest.read_text("utf-8"))
+            else:
+                shutil.rmtree(stage, ignore_errors=True)
+                stage.mkdir(parents=True)
+                pw = body.get("password")
+                res = worker_run({"inputs": [path], "steps": steps, "staging": str(stage),
+                                  "settings": config.load_settings(), "passwords": {path: pw} if pw else {}})
+                manifest.write_text(json.dumps(res, ensure_ascii=False, default=str), "utf-8")
         outs = []
         for o in res["outputs"]:
             item = {k: v for k, v in o.items() if k in ("path", "format", "page", "sheet", "units", "size_before",

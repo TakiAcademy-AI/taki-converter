@@ -3,9 +3,9 @@
 Môi trường chạy: Linux x86_64 (container), Python 3.13, LibreOffice 24.2, Tesseract 5.3.4 (vie, eng), Pandoc 3.1.3,
 Ghostscript 10.02, PyMuPDF 2.2 (MuPDF 1.28.6). Không có veraPDF.
 
-Lệnh: `python -m pytest -q` → **29 passed** (≈ 2 phút 25 giây).
+Lệnh: `python -m pytest -q` → **30 passed** (≈ 2 phút 25 giây).
 
-Giao diện: chạy tour Playwright qua toàn bộ 72 màn hình/trạng thái ở 1600×1000, 1280×800 (gọn) và chế độ tối; không có lỗi JavaScript trên trang. So sánh trực quan với ảnh thiết kế: bố cục và thành phần khớp, dữ liệu hiển thị là dữ liệu thật.
+Giao diện: chạy tour Playwright qua toàn bộ 72 màn hình/trạng thái ở 1600×1000, 1280×800 (gọn) và chế độ tối; không có lỗi JavaScript và không có phản hồi HTTP lỗi nào. So sánh trực quan với ảnh thiết kế: bố cục và thành phần khớp, dữ liệu hiển thị là dữ liệu thật.
 
 ## Kịch bản nghiệm thu
 
