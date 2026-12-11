@@ -48,7 +48,7 @@ def test_ac02_nested_vietnamese_and_case(samples, tmp_path):
     from taki_converter.core.fsutil import scan_inputs
     from taki_converter.core.jobs import plan
     sc = scan_inputs([str(samples)], exts={"docx"})
-    rels = {f["rel"] for f in sc["files"]}
+    rels = {Path(f["rel"]).as_posix() for f in sc["files"]}  # Windows trả "rel" với dấu "\\"
     assert "Hồ sơ/Năm 2026/Quý I/Tài liệu thiếu font.docx" in rels
     assert "Hồ sơ/năm 2026 bản sao/Báo Cáo Khóa Học.docx" in rels
     p = plan(sc["files"], {"op": "office.doc_to_pdf", "output": {"mode": "mirror", "dir": str(tmp_path / "m")}})
