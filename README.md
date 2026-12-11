@@ -14,7 +14,7 @@ Luồng chính: **Thêm tệp → kiểm trước → chọn đầu ra → xem t
 
 ## Tải về và cài đặt
 
-Bộ cài ở trang [Releases](https://github.com/nguyentatkiem/taki-converter/releases/latest):
+Bộ cài ở trang [Releases](https://github.com/TakiAcademy-AI/taki-converter-releases/releases/latest):
 
 - **Windows 10/11:** `TAKI-Converter-…-Windows-x64-Setup.exe` (hoặc bản `portable.zip`)
 - **macOS Apple Silicon:** `TAKI-Converter-…-macOS-arm64.dmg` · **macOS Intel:** `…-macOS-x86_64.dmg`
@@ -163,8 +163,7 @@ JSON lồng, TXT mã hóa cp1258, HTML có script, TIFF nhiều trang và EPUB.
 ```
 
 Trên Windows dùng `scripts\build.ps1`. Chi tiết, giới hạn và lưu ý giấy phép xem [docs/DONG_GOI.md](docs/DONG_GOI.md) và
-[docs/GIAY_PHEP.md](docs/GIAY_PHEP.md). Lưu ý quan trọng: PyMuPDF và Ghostscript dùng giấy phép AGPL. Phân phối bản đóng mã cần
-giấy phép thương mại.
+[docs/GIAY_PHEP.md](docs/GIAY_PHEP.md). PyMuPDF và Ghostscript dùng giấy phép AGPL, nên mã nguồn TAKI CONVERTER cũng phát hành theo AGPL-3.0 (xem [LICENSE](LICENSE)).
 
 ## Tài liệu
 
@@ -186,3 +185,8 @@ giấy phép thương mại.
 
 Đổi vị trí bằng biến `TAKI_CONVERTER_HOME`. Thư mục gồm `taki.db` (job, preset, lịch sử, có migration), `settings.json`,
 `sessions/` (phiên OCR: dữ liệu nhận dạng gốc và bản hiệu đính), `ocr-packs/`, `cache/` và `tmp/`.
+
+## Giấy phép
+
+GNU Affero General Public License phiên bản 3 (AGPL-3.0). Toàn văn ở [LICENSE](LICENSE); giấy phép của từng thành phần ở
+[docs/GIAY_PHEP.md](docs/GIAY_PHEP.md).

@@ -1,7 +1,10 @@
 # Giấy phép engine và phân phối
 
-Repo **chưa có tệp LICENSE cho mã nguồn TAKI CONVERTER**. Chủ sở hữu cần chọn giấy phép trước khi phân phối. Bảng dưới tóm tắt giấy
-phép của các thành phần, cần xác minh lại với văn bản chính thức trước khi phát hành:
+Mã nguồn TAKI CONVERTER phát hành theo **GNU Affero General Public License phiên bản 3 (AGPL-3.0)**, toàn văn ở tệp
+[LICENSE](../LICENSE). Lý do: bản cài đóng kèm PyMuPDF (AGPL-3.0), nên mã nguồn được công bố công khai tại
+https://github.com/TakiAcademy-AI/taki-converter và bản cài phát ở https://github.com/TakiAcademy-AI/taki-converter-releases.
+
+Bảng dưới tóm tắt giấy phép của các thành phần, cần xác minh lại với văn bản chính thức trước khi phát hành:
 
 | Thành phần | Giấy phép (tóm tắt) | Ảnh hưởng khi phân phối |
 |---|---|---|
