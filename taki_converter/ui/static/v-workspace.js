@@ -73,6 +73,7 @@ function drawCenter() {
   const isSlide = ["pptx", "ppt", "odp"].includes(f.format), isImg = ["png", "jpg", "tiff"].includes(f.format);
   const tableMode = ["csv", "tsv", "json"].includes(f.format) || (["xlsx", "xls", "ods"].includes(f.format) && /to_csv|to_tsv|to_json|to_md|data\./.test(op));
   const textMode = ["txt", "md", "html"].includes(f.format);
+  const sheet = ["xlsx", "xls", "ods"].includes(f.format) ? (getOpt("sheets") || [])[0] : undefined;   // chỉ in sheet đang chọn
   let tag = `${isSlide ? "Slide" : "Trang"} ${state.page} / ${n}`;
   if (isSlide && /slides\.to_(png|jpg)/.test(op)) tag = `Slide ${getOpt("slides") || "tất cả"}`;
   if (["xlsx", "xls", "ods"].includes(f.format)) { const sh = (getOpt("sheets") || []); tag = tableMode ? `${sh.length || (f.units || {}).count || 1} sheet đã chọn` : `${sh[0] || "Tất cả sheet"} · Trang ${state.page}`; }
@@ -89,7 +90,7 @@ function drawCenter() {
   else if (ws.showPreview && ws.preview && ws.preview.path === f.path) drawPreviewResult(v);
   else if (state.gridView && !tableMode && !textMode) {
     v.innerHTML = `<div class="thumbs" style="width:100%">${[...Array(Math.min(n, 80)).keys()].map(i => i + 1).map(p => { const k = f.pageKinds && f.pageKinds[p - 1];
-      return `<figure class="th ${state.pageSel.has(p) ? "sel" : ""}" data-pg="${p}" style="margin:0"><img loading="lazy" alt="Trang ${p}" src="${url("/preview/thumb", {path: f.path, page: p, w: 360, password: pw})}"><div class="cap">${isSlide ? "Slide" : "Trang"} ${p}${k ? " · " + {text: "Có chữ", scan: "Scan", mixed: "Hỗn hợp", blank: "Trống"}[k.type] : ""}</div></figure>`; }).join("")}</div>
+      return `<figure class="th ${state.pageSel.has(p) ? "sel" : ""}" data-pg="${p}" style="margin:0"><img loading="lazy" alt="Trang ${p}" src="${url("/preview/thumb", {path: f.path, page: p, w: 360, password: pw, sheet})}"><div class="cap">${isSlide ? "Slide" : "Trang"} ${p}${k ? " · " + {text: "Có chữ", scan: "Scan", mixed: "Hỗn hợp", blank: "Trống"}[k.type] : ""}</div></figure>`; }).join("")}</div>
       <p class="small muted">Bấm để chọn trang cho phạm vi xử lý · bấm đúp để mở trang.</p>`;
     $$(".th", v).forEach(t => { t.onclick = () => { const p = +t.dataset.pg; state.pageSel.has(p) ? state.pageSel.delete(p) : state.pageSel.add(p); t.classList.toggle("sel"); const r = compressRanges([...state.pageSel].sort((a, b) => a - b)); setOpt(isSlide ? "slides" : "pages", r); drawRight(); drawFoot(); };
       t.ondblclick = () => { state.page = +t.dataset.pg; state.gridView = false; drawCenter(); }; });
@@ -102,7 +103,7 @@ function drawCenter() {
     if (isImg) { const imgs = state.files.filter(x => ["png", "jpg", "tiff"].includes(x.format)).slice(0, 8);
       top = `<div class="mini-slides">${imgs.map(x => `<figure class="th ${x.path === f.path ? "sel" : ""}" data-img="${esc(x.path)}" style="margin:0;width:300px"><img alt="" src="${url("/preview/thumb", {path: x.path, w: 600})}"><div class="cap">${esc(x.name)}</div></figure>`).join("")}</div>`; }
     const rot = isImg ? ((getOpt("rotations") || {})[f.name] || 0) : 0;
-    v.innerHTML = `${top}<div style="position:relative;width:${pwPx}px;max-width:100%" id="w-pg"><img class="paper doc-img" style="width:100%;transform:rotate(${rot}deg)" alt="${esc(f.name)} trang ${state.page}" src="${url("/preview/thumb", {path: f.path, page: state.page, w: Math.min(2000, pwPx * 2), password: pw})}">${redactOverlay(f)}</div>`;
+    v.innerHTML = `${top}<div style="position:relative;width:${pwPx}px;max-width:100%" id="w-pg"><img class="paper doc-img" style="width:100%;transform:rotate(${rot}deg)" alt="${esc(f.name)} trang ${state.page}" src="${url("/preview/thumb", {path: f.path, page: state.page, w: Math.min(2000, pwPx * 2), password: pw, sheet})}">${redactOverlay(f)}</div>`;
     $$("[data-go]", v).forEach(t => t.onclick = () => { state.page = +t.dataset.go; drawCenter(); });
     $$("[data-img]", v).forEach(t => t.onclick = () => { state.sel = t.dataset.img; drawAll(); });
     if (op === "pdf.redact") bindRedactDraw(f);
@@ -183,7 +184,9 @@ function drawRight() {
       <label class="chk" title="LibreOffice luôn giữ liên kết trong PDF"><input type="checkbox" checked disabled> Giữ liên kết</label>${outDirField()}${fontAlert(f)}`;
   } else if (op === "sheet.to_pdf") {                                                             // D14
     const sheets = (f.units || {}).names || [];
+    const allSheets = !(getOpt("sheets") || []).length && sheets.length !== 1;
     h = `<h2>Excel → PDF</h2>${targetSelect(f)}${fSelect("sheet1", "Sheet", [["", "Tất cả sheet"], ...sheets.map(s => [s, s])], (getOpt("sheets") || [])[0] || "")}
+      ${!allSheets ? "" : tplHasSheet() ? alertBox("Mẫu tên có {sheet}: mỗi sheet xuất một tệp PDF.", "", "info") : fCheck("per_sheet", "Mỗi sheet một tệp PDF", getOpt("per_sheet"))}
       ${fInput("print_area", "Vùng in", getOpt("print_area") || "", "text", 'placeholder="Toàn bộ vùng có dữ liệu (vd A1:H28)"')}
       ${fSelect("paperori", "Khổ giấy", [["|", "Theo cài đặt tệp"], ["A4|portrait", "A4 dọc"], ["A4|landscape", "A4 ngang"], ["A3|landscape", "A3 ngang"], ["Letter|portrait", "Letter dọc"]], `${getOpt("paper") || ""}|${getOpt("orientation") || ""}`)}
       ${fCheck("fit_width", "Vừa chiều ngang trang", getOpt("fit_width"))}${fCheck("repeat_header", "Lặp dòng tiêu đề", !!getOpt("repeat_header_rows"))}
@@ -335,13 +338,14 @@ function bindRight(el, f) {
 }
 
 /* ---------------- thanh dưới */
+const tplHasSheet = () => /\{sheet/.test((state.output || {}).template || "");
 function estimateOutputs() {
   let n = 0; const files = state.files.filter(f => !["corrupt", "unsupported", "missing"].includes(f.status) && !f.duplicate_of);
   for (const p of state.pipelines.filter(p => p.length)) { const last = state.capIndex[p[p.length - 1].op] || {}; const o = p[0].options || {};
     if ((last.multi_input === "required") || (last.multi_input === "optional" && state.combine)) { n += 1; continue; }
     for (const f of files) { if (!(last.sources || []).length || !(state.capIndex[p[0].op] || {sources: []}).sources.includes(f.format)) continue;
       if (/png|jpg/.test(last.target) && last.id !== "images.to_pdf") n += rangeList(o.slides || o.pages, unitsOf(f)).length;
-      else if (/sheet\.to_(csv|tsv)/.test(last.id)) n += (o.sheets || []).length || (f.units || {}).count || 1; else n += 1; } }
+      else if (/sheet\.to_(csv|tsv)/.test(last.id) || (last.id === "sheet.to_pdf" && (o.per_sheet || tplHasSheet()))) n += (o.sheets || []).length || (f.units || {}).count || 1; else n += 1; } }
   return {files: files.length, outputs: n};
 }
 function drawFoot() {

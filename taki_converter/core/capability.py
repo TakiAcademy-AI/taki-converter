@@ -83,6 +83,7 @@ OPS: list[dict] = [
     {"id": "sheet.to_pdf", "label": "Bảng tính → PDF", "group": "sheet", "sources": ["xlsx", "xls", "ods"],
      "target": "pdf", "fn": "office:sheet_to_pdf", "engines": ["libreoffice"], "fidelity": "cao",
      "options": [{"key": "sheets", "label": "Sheet (để trống = tất cả)", "type": "list", "default": []},
+                 {"key": "per_sheet", "label": "Mỗi sheet một tệp PDF", "type": "bool", "default": False},
                  {"key": "print_area", "label": "Vùng in (vd A1:F40)", "type": "text", "default": ""},
                  {"key": "fit_width", "label": "Vừa 1 trang ngang", "type": "bool", "default": False},
                  {"key": "repeat_header_rows", "label": "Lặp dòng tiêu đề (vd 1:1)", "type": "text", "default": ""},

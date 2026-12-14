@@ -8,7 +8,7 @@ import subprocess
 import zipfile
 from pathlib import Path
 
-from .base import ConvertError, Ctx, open_pdf, out, parse_pages, soffice_convert
+from .base import ConvertError, Ctx, open_pdf, out, parse_pages, safe_stem, soffice_convert
 from ..core.proc import NO_WINDOW
 
 PAPER_MM = {"A3": (297, 420), "A4": (210, 297), "A5": (148, 210), "Letter": (215.9, 279.4), "Legal": (215.9, 355.6)}
@@ -187,7 +187,24 @@ def ensure_xlsx(src: Path, ctx: Ctx) -> Path:
 
 def sheet_to_pdf(inputs, out_dir: Path, opts: dict, ctx: Ctx):
     src = Path(inputs[0])
-    sheets = opts.get("sheets") or []
+    sheets = list(opts.get("sheets") or [])
+    if not opts.get("per_sheet"):
+        return [_sheet_pdf(src, src.stem, sheets, out_dir, opts, ctx)]
+    # mỗi sheet một PDF (sheet ẩn LibreOffice không in nên bỏ qua khi chọn “Tất cả sheet”)
+    import openpyxl
+    x = ensure_xlsx(src, ctx)
+    wb = openpyxl.load_workbook(x, read_only=True)
+    visible = [n for n in wb.sheetnames if wb[n].sheet_state == "visible"]
+    wb.close()
+    targets = sheets or visible
+    res = []
+    for i, name in enumerate(targets, 1):
+        res.append(_sheet_pdf(x, f"{src.stem}_{safe_stem(name)}", [name], out_dir, opts, ctx))
+        ctx.progress(i, len(targets), name)
+    return res
+
+
+def _sheet_pdf(src: Path, stem: str, sheets: list[str], out_dir: Path, opts: dict, ctx: Ctx) -> dict:
     need_prep = bool(sheets or opts.get("print_area") or opts.get("fit_width") or opts.get("repeat_header_rows")
                      or opts.get("orientation") or opts.get("margin_mm") not in (None, ""))
     work = src
@@ -222,7 +239,7 @@ def sheet_to_pdf(inputs, out_dir: Path, opts: dict, ctx: Ctx):
             if opts.get("margin_mm") not in (None, ""):
                 inch = float(opts["margin_mm"]) / 25.4
                 ws.page_margins.left = ws.page_margins.right = ws.page_margins.top = ws.page_margins.bottom = inch
-        work = ctx.tmp(".xlsx").with_name(src.stem + ".xlsx")
+        work = ctx.tmp(".xlsx").with_name(stem + ".xlsx")
         wb.save(str(work))
     else:
         check_fonts(src, ctx) if src.suffix.lower() == ".xlsx" else None
@@ -230,7 +247,7 @@ def sheet_to_pdf(inputs, out_dir: Path, opts: dict, ctx: Ctx):
     doc = open_pdf(pdf, ctx)
     n = doc.page_count
     doc.close()
-    return [out(pdf, "pdf", units=n)]
+    return out(pdf, "pdf", units=n, **({"sheet": sheets[0]} if len(sheets) == 1 else {}))
 
 
 def _slides_pdf(src: Path, ctx: Ctx) -> Path:
