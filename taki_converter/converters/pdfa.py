@@ -77,12 +77,12 @@ def to_pdfa(inputs, out_dir: Path, opts: dict, ctx: Ctx):
 
 def validate(path: Path, profile: str = "PDF/A-2b") -> dict:
     """Ưu tiên veraPDF (độc lập); nếu không có, dùng bộ kiểm nội bộ theo các điều kiện chính."""
-    from ..core.engines import detect_engines
-    vp = detect_engines().get("verapdf", {})
+    from ..core.engines import verapdf_path
+    vp = verapdf_path()   # không dùng detect_engines(): nó import pdf2docx/OpenCV trong worker (BUG-1468)
     part, conf = PROFILES.get(profile, (2, "B"))
-    if vp.get("available"):
+    if vp:
         flavour = f"{part}{conf.lower()}"
-        r = run_cmd([vp["path"], "--flavour", flavour, "--format", "text", str(path)], timeout=600)
+        r = run_cmd([vp, "--flavour", flavour, "--format", "text", str(path)], timeout=600)
         txt = r.stdout.decode("utf-8", "ignore")
         passed = "PASS" in txt.upper() and "FAIL" not in txt.upper()
         return {"profile": profile, "validator": "veraPDF", "independent": True, "passed": passed,

@@ -13,7 +13,7 @@ from pathlib import Path
 
 from .capability import OP_INDEX, op_status
 from .config import load_settings
-from .formats import inspect_file
+from .formats import BLOCKED_STATUSES, apply_input_limits, inspect_file
 from .fsutil import StagingArea, can_write, commit, free_space, sha256, write_manifest
 from .naming import plan_output, render_sheet_name, same_physical, unique_path
 from .proc import NO_WINDOW
@@ -69,7 +69,7 @@ def plan(files: list[dict], cfg: dict, passwords: dict | None = None) -> dict:
     tasks, issues = [], []
     inspected = {}
     for f in files:
-        inspected[f["path"]] = inspect_file(f["path"], passwords.get(f["path"]) or passwords.get("*"))
+        inspected[f["path"]] = apply_input_limits(inspect_file(f["path"], passwords.get(f["path"]) or passwords.get("*")), settings)
     if cfg.get("sample"):
         n = int(cfg["sample"])
         files = files[:n]
@@ -95,7 +95,7 @@ def plan(files: list[dict], cfg: dict, passwords: dict | None = None) -> dict:
             status, reasons = "queued", []
             for m in metas:
                 st = m["status"]
-                if st in ("corrupt", "unsupported", "missing", "no_permission", "not_ready"):
+                if st in BLOCKED_STATUSES:
                     status = "skipped"
                     reasons += m["issues"]
                 elif st == "needs_password":
@@ -322,6 +322,10 @@ class JobManager:
         if p["summary"]["overwrite"] and not confirm_overwrite:
             raise PermissionError("Có tệp sẽ bị ghi đè — cần xác nhận (confirm_overwrite)")
         cfg_frozen = p["config"]
+        # "Lưu lịch sử trên máy" tắt (history_days = 0): đánh dấu lô để Lịch sử không liệt kê và lần mở app sau xoá hẳn.
+        # Trước đây cài đặt này chỉ dùng cho việc dọn lịch sử cũ, lô mới vẫn hiện trong Lịch sử (BUG-1471).
+        if not int(load_settings().get("history_days") or 0):
+            cfg_frozen = {**cfg_frozen, "keep_history": False}
         jid = self.store.create_job(name or f"Lô {time.strftime('%d/%m %H:%M')}", cfg_frozen, p["tasks"], source,
                                     preset_id)
         if passwords:
@@ -623,6 +627,8 @@ class JobManager:
         self.store.update_task(tid, status=status, error_code=error.get("code"), error_message=error.get("message"),
                                error_hint=error.get("hint"), finished_at=time.time())
         self.store.event(jid, tid, "run", "error", f"{error.get('code')}: {error.get('message')}", error.get("hint"))
+        if error.get("detail"):
+            self.store.event(jid, tid, "diagnostic", "info", "Chi tiết kỹ thuật: " + str(error["detail"])[:500])
         job = self.store.job(jid)
         retries = (job.get("config") or {}).get("max_retries", 0) if job else 0
         if status == "error" and cur and (cur["attempt"] or 1) <= retries and error.get("code") in ("E_WORKER", "E_TIMEOUT"):

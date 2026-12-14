@@ -11,13 +11,20 @@ import time
 import uuid
 from pathlib import Path
 
+
+def design_gallery_enabled() -> bool:
+    """Màn "Thiết kế màn hình" (bộ ảnh D01–D56 nội bộ) chỉ cho dev: chạy từ mã nguồn với TAKI_CONVERTER_DEV=1 (BUG-1475)."""
+    import os
+    return os.environ.get("TAKI_CONVERTER_DEV", "").lower() in ("1", "true", "yes") and \
+        (Path(__file__).resolve().parents[1] / "ui" / "static" / "designs" / "manifest.json").is_file()
+
 from fastapi import Body, FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 
 from .. import APP_NAME, __version__
 from ..converters.base import ConvertError, Ctx
 from ..core import capability, config, engines, integrations, presets, report
-from ..core.formats import FORMAT_LABEL, inspect_file, sniff
+from ..core.formats import FORMAT_LABEL, apply_input_limits, inspect_file, sniff
 from ..core.fsutil import fingerprint, open_in_os, scan_inputs
 from ..core.jobs import JobManager, plan
 from ..core.watch import Watcher, ensure_out_dir_safe
@@ -44,6 +51,7 @@ def create_app(start_workers: bool = True) -> FastAPI:
         S.manager.start()
         S.watcher.start()
         days = config.load_settings().get("history_days") or 0
+        threading.Thread(target=S.manager.store.purge_unkept, daemon=True).start()   # lô chạy khi tắt lưu lịch sử
         if days:
             threading.Thread(target=S.manager.store.purge_history, args=(int(days),), daemon=True).start()
 
@@ -114,7 +122,7 @@ def create_app(start_workers: bool = True) -> FastAPI:
                 "engines": eng, "checks": checks, "offline": True, "ocr_languages": langs,
                 "capability_summary": {s: sum(1 for c in caps if c["status"] == s)
                                        for s in ("ready", "needs_component", "unverified", "unavailable")},
-                "formats": FORMAT_LABEL, "token_ok": True}
+                "formats": FORMAT_LABEL, "token_ok": True, "design_gallery": design_gallery_enabled()}
 
     @app.get("/api/capabilities")
     def caps():
@@ -195,10 +203,11 @@ def create_app(start_workers: bool = True) -> FastAPI:
         pw = body.get("passwords") or {}
         roots = {f["path"]: f for f in (body.get("files") or [])}
         files = sc["files"]
+        settings = config.load_settings()
         for f in files:
             if f["path"] in roots:
                 f.update(root=roots[f["path"]].get("root", f["root"]), rel=roots[f["path"]].get("rel", f["rel"]))
-            info = inspect_file(f["path"], pw.get(f["path"]))
+            info = apply_input_limits(inspect_file(f["path"], pw.get(f["path"])), settings)
             f.update(info)
             f["routes"] = [c["id"] for c in capability.routes_for(info.get("format") or "")]
         # trùng nội dung
@@ -221,6 +230,22 @@ def create_app(start_workers: bool = True) -> FastAPI:
         from ..core.formats import pdf_info
         info = pdf_info(body["path"], body.get("password"))
         return {"ok": not info.get("needs_password") and info.get("ok", True), "pages": info.get("pages")}
+
+    @app.post("/api/export/save")
+    def export_save(body: dict = Body(...)):
+        """Ghi tệp xuất (báo cáo CSV, lịch sử, preset, nhật ký…) vào thư mục người dùng chọn và trả đường dẫn đã lưu.
+        Các nút xuất trước dựa vào tải xuống của trình duyệt (blob / điều hướng tới CSV); cửa sổ ứng dụng (pywebview,
+        WebKitGTK trên Linux) không hỏi nơi lưu cũng không báo gì nên các nút như không chạy (BUG-1469)."""
+        from ..core.naming import sanitize_component, unique_path
+        d = Path(str(body.get("dir") or "")).expanduser()
+        if not d.is_dir():
+            raise HTTPException(400, "Thư mục lưu không tồn tại — chọn thư mục khác")
+        if not _writable(str(d)):
+            raise HTTPException(400, "Không ghi được vào thư mục này — chọn thư mục khác")
+        name = sanitize_component(str(body.get("name") or "taki-converter.txt"))[0]
+        dst = unique_path(d / name)
+        dst.write_bytes(str(body.get("text") or "").encode("utf-8"))   # giữ nguyên xuống dòng (CSV dùng \r\n)
+        return {"path": str(dst), "name": dst.name, "dir": str(d)}
 
     @app.post("/api/open")
     def open_path(body: dict = Body(...)):
@@ -321,7 +346,7 @@ def create_app(start_workers: bool = True) -> FastAPI:
     def list_jobs(limit: int = 100, since: float | None = None, until: float | None = None, preset: str = "",
                   status: str = "", route: str = ""):
         jobs = S.manager.store.jobs(limit, {"since": since, "until": until, "preset": preset or None,
-                                            "status": status or None, "route": route or None})
+                                            "status": status or None, "route": route or None, "history": True})
         for j in jobs:
             j["counts"] = S.manager.store.counts(j["id"])
             j.pop("config", None)
@@ -368,7 +393,7 @@ def create_app(start_workers: bool = True) -> FastAPI:
     def history_csv(hide_paths: bool = False, since: float | None = None, until: float | None = None,
                     status: str = "", preset: str = ""):
         jobs = S.manager.store.jobs(1000, {"since": since, "until": until, "status": status or None,
-                                           "preset": preset or None})
+                                           "preset": preset or None, "history": True})
         return Response(report.history_csv(S.manager.store, jobs, hide_paths), media_type="text/csv; charset=utf-8",
                         headers={"Content-Disposition": 'attachment; filename="lich-su-taki-converter.csv"'})
 
@@ -585,7 +610,7 @@ def create_app(start_workers: bool = True) -> FastAPI:
 
     @app.post("/api/taki/send")
     def taki_send(body: dict = Body(...)):
-        return integrations.send(body["app"], body.get("files", []))
+        return integrations.send(body["app"], body.get("files", []), body.get("dest_dir"))
 
     # ------------------------------------------------------------------ chẩn đoán
     @app.post("/api/cache/clear")

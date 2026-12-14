@@ -4,6 +4,7 @@
 const P_ICON = {"khoa-hoc": "layers", "ai-agent": "spark", "so-hoa": "ocr", "boc-bang": "grid", email: "target", "slide-content": "image"};
 function applyPreset(p) {
   state.presetId = p.id; state.pipelines = JSON.parse(JSON.stringify(p.data.pipelines)); state.combine = !!p.data.combine; state.scope = "all";
+  state.presetPipes = pipeOps(state.pipelines);   // đổi tuyến sau đó thì lô không còn tính là dùng preset (BUG-1471)
   state.output = {...state.output, ...(p.data.output || {})}; if (!state.output.dir) state.output.dir = state.status.settings.default_output_dir;
   state.errorPolicy = p.data.error_policy || "continue";
   toast(`Đã áp dụng preset “${p.name}”`);
@@ -51,13 +52,14 @@ async function presetEdit(id) {
     <div class="card"><h2>Kiểm tra khi nhập</h2>${missing.length ? alertBox(`Máy này thiếu thành phần cho ${missing.length} bước. Vẫn có thể lưu preset và cài bổ sung sau.`, "warn") : alertBox("Mọi bước đều chạy được trên máy này.", "ok")}
       ${(check.steps || []).map(s => `<div class="li"><span class="ico">${ic(STEP_ICON(s.op))}</span><div class="t"><b>Bước ${s.step}${d.pipelines.length > 1 ? ` · đầu ra ${s.pipeline + 1}` : ""}: ${esc(s.label || s.op)}</b><small>${esc(s.hint || (s.status === "unverified" ? "Chưa xác minh trên hệ này" : "Sẵn sàng trên máy này"))}</small></div>${pill(STATUS[s.status] ? (s.status === "needs_component" ? "Thiếu thành phần" : STATUS[s.status][0]) : s.status, s.status === "ready" ? "ok" : s.status === "unverified" ? "info" : "warn")}</div>`).join("")}
       ${(check.problems || []).map(x => alertBox(esc(x.message), "warn")).join("")}
-      <div class="row" style="margin:14px 0"><label class="btn">${ic("up")}Nhập preset<input type="file" accept=".json" hidden id="pe-imp"></label>${p ? `<a class="btn" href="${url(`/presets/${p.id}/export`)}">${ic("down")}Xuất preset</a>` : ""}</div>
+      <div class="row" style="margin:14px 0"><label class="btn">${ic("up")}Nhập preset<input type="file" accept=".json" hidden id="pe-imp"></label>${p ? `<button class="btn" id="pe-exp">${ic("down")}Xuất preset</button>` : ""}</div>
       <button class="btn pri block" id="pe-chain">${ic("arrow")}Mở chuỗi xử lý</button></div></div>`;
   const collect = () => ({...d, ...readForm(c), id: isNew ? undefined : p.id, scrub_private: $("#pe-scrub").checked});
   const save = async () => { const v = collect(); delete v.schema; const r = await guard(() => api("/presets", {method: "POST", body: v})); if (r) { toast("Đã lưu preset"); return r; } };
   $("#pe-save").onclick = async () => { const r = await save(); if (r) location.hash = "#/presets/edit/" + r.id; };
   $("#pe-chain").onclick = async () => { const r = isNew ? await save() : p; if (r) { state.chainDraft = null; location.hash = "#/presets/chain/" + r.id; } };
   $("#pe-imp").onchange = async (e) => { const f = e.target.files[0]; if (!f) return; const r = await guard(async () => api("/presets/import", {method: "POST", body: JSON.parse(await f.text())})); if (r) location.hash = "#/presets/edit/" + r.preset.id; };
+  if ($("#pe-exp")) $("#pe-exp").onclick = () => exportFromApi(`taki-preset-${(p.name || p.id).replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "")}.json`, `/presets/${p.id}/export`);
   if (p) {
     $("#pe-dup").onclick = async () => { const r = await api(`/presets/${p.id}/duplicate`, {method: "POST"}); location.hash = "#/presets/edit/" + r.id; };
     $("#pe-ver").onclick = async () => { const v = await api(`/presets/${p.id}/versions`);
@@ -121,11 +123,12 @@ route("settings", async (sub) => {
     <div class="card"><h2>Giới hạn an toàn</h2>${fInput("task_timeout_sec", "Thời gian tối đa mỗi bước (giây)", s.task_timeout_sec, "number")}${fInput("max_file_mb", "Kích thước tệp tối đa (MB)", s.max_file_mb, "number")}
       ${fInput("max_pages", "Số trang tối đa", s.max_pages, "number")}${fInput("max_container_depth", "Độ sâu container tối đa", s.max_container_depth, "number")}${fCheck("include_hidden_files", "Bao gồm tệp ẩn khi thêm thư mục", s.include_hidden_files)}</div></div>
     <div class="card"><h2>Giao diện và thành phần</h2>${fSelect("theme", "Giao diện", [["light", "Sáng"], ["dark", "Tối"], ["system", "Theo hệ thống"]], s.theme)}
-      ${fSelect("font_size", "Cỡ chữ", [[13, "Nhỏ · 13 px"], [14, "Chuẩn · 14 px"], [16, "Lớn · 16 px"]], s.font_size)}${fSelect("language", "Ngôn ngữ", [["vi", "Tiếng Việt"], ["en", "English (chưa dịch giao diện)"]], s.language)}
+      ${fSelect("font_size", "Cỡ chữ", [[13, "Nhỏ · 13 px"], [14, "Chuẩn · 14 px"], [16, "Lớn · 16 px"]], s.font_size)}
       <button class="btn block" id="st-dark" style="margin-bottom:14px">${ic("ext")}Xem chế độ ${document.documentElement.dataset.theme === "dark" ? "sáng" : "tối"}</button>
       ${[["gear", "Engine và OCR", "Xem các khả năng đã được kiểm", "#/settings/engines"], ["target", "Quyền riêng tư", "Lưu lịch sử và cấu hình báo cáo", "#/settings/privacy"],
          ["folder", "Vị trí và tên đầu ra", "Thư mục, mẫu tên, xử lý trùng tên", "#/output"], ["ext", "Tích hợp bộ TAKI", "Office Việt, Image Batch, Knowledge OS", "#/settings/taki"],
-         ["sliders", "Chẩn đoán ứng dụng", "Chạy kiểm tra mẫu, xuất log đã lọc", "#/settings/diagnostics"], ["image", "Thiết kế màn hình", "Bộ 72 ảnh D01–D56 và trạng thái", "#/designs"]].map(([i, t, d, h]) =>
+         ["sliders", "Chẩn đoán ứng dụng", "Chạy kiểm tra mẫu, xuất log đã lọc", "#/settings/diagnostics"],
+         ...(state.status && state.status.design_gallery ? [["image", "Thiết kế màn hình", "Bộ ảnh thiết kế nội bộ (chỉ bản dev)", "#/designs"]] : [])].map(([i, t, d, h]) =>
         `<a class="li click" href="${h}" style="color:inherit;text-decoration:none"><span class="ico">${ic(i)}</span><div class="t"><b>${t}</b><small>${d}</small></div></a>`).join("")}</div></div>`;
   $("#st-dark").onclick = () => { const cur = document.documentElement.dataset.theme === "dark" ? "light" : "dark"; applyTheme(cur); render(); };
   $("#st-save").onclick = async () => { const v = readForm(c); delete v.tmpdir; ["workers", "memory_limit_mb", "temp_quota_mb", "font_size"].forEach(k => v[k] = Number(v[k]));
@@ -160,7 +163,7 @@ SETTINGS_PAGES.engines = async () => {
     ${["vie", "eng"].map(code => { const pk = packs.find(x => x.code === code); return `<tr><td class="b">OCR ${code === "vie" ? "Việt · vi" : "Anh · en"}</td><td>Thiết bị này</td><td>Nhận diện tiếng ${code === "vie" ? "Việt" : "Anh"}</td><td>${pk && E.tesseract.available ? pill("Sẵn sàng", "ok") : pill(E.tesseract.available ? "Thiếu gói" : "Thiếu Tesseract", "warn")}</td>
       <td>${pk ? `<button class="btn" data-test="${code}">${ic("play")}Thử OCR mẫu</button>` : `<button class="btn" data-inst="1">${ic("up")}Cài gói</button>`}</td></tr>`; }).join("")}
     ${packs.filter(x => !["vie", "eng", "osd"].includes(x.code)).map(pk => `<tr><td class="b">OCR · ${esc(pk.code)}</td><td>${pk.source === "app" ? "Gói của ứng dụng" : "Hệ thống"}</td><td>Gói ngôn ngữ bổ sung</td><td>${pill("Sẵn sàng", "ok")}</td><td><button class="btn" data-test="${esc(pk.code)}">${ic("play")}Thử OCR mẫu</button></td></tr>`).join("")}
-    <tr><td class="b">PDF/A</td><td>Thiết bị này</td><td>Xác thực PDF/A</td><td>${E.verapdf.available ? pill("Sẵn sàng · veraPDF", "ok") : pill("Kiểm nội bộ · chưa độc lập", "warn")}</td><td><button class="btn" id="en-pdfa">${ic("ext")}Xem profile</button></td></tr></tbody></table></div>
+    <tr><td class="b">PDF/A</td><td>Thiết bị này</td><td>Xác thực PDF/A</td><td>${E.verapdf.available ? pill("Sẵn sàng · veraPDF", "ok") : pill("Kiểm tra cơ bản · chưa có veraPDF", "warn")}</td><td><button class="btn" id="en-pdfa">${ic("ext")}Xem profile</button></td></tr></tbody></table></div>
     ${alertBox("Có thể cài nhận diện từ gói tệp trên máy (.traineddata). Gói được chép vào thư mục dữ liệu ứng dụng và ưu tiên dùng.", "", "info")}
     <details class="card" style="margin-top:6px"><summary class="b" style="cursor:pointer">Ma trận năng lực theo tuyến (${state.caps.length} tuyến)</summary><div class="tbl dense" style="margin-top:14px"><table><thead><tr><th>Tuyến</th><th>Nguồn → đích</th><th>Trạng thái</th><th>Trung thực</th></tr></thead><tbody>
       ${state.caps.map(cp => `<tr><td class="b">${esc(cp.label)}<div class="small muted mono">${esc(cp.id)}</div></td><td class="small">${cp.sources.map(x => x.toUpperCase()).join(", ")} → ${cp.target.toUpperCase()}</td><td>${statusPill(cp.status)}</td><td>${esc(cp.fidelity || "")}</td></tr>`).join("")}</tbody></table></div>
@@ -189,9 +192,14 @@ SETTINGS_PAGES.taki = async () => {
     `<div class="grid g3" style="margin-bottom:16px">${cards.map(([k, t, i, d, b, bi, files]) => { const a = st[k]; const p = a.installed ? ["Đã phát hiện", "ok"] : k === "knowledge_os" ? ["Có thể xuất gói", "info"] : ["Chưa cài", "warn"];
       return `<div class="card"><h2>${t}</h2><span class="ico" style="margin-bottom:12px">${ic(i)}</span><p class="muted" style="margin:0 0 6px;font-size:14.5px">${d}</p>${pill(p[0], p[1])}<div style="margin-top:14px"><button class="btn" data-send="${k}" ${files.length ? "" : "disabled"} title="${files.length} tệp phù hợp">${ic(bi)}${b}</button></div></div>`; }).join("")}</div>
     <details class="card"><summary class="b" style="cursor:pointer">Đường dẫn ứng dụng TAKI</summary><div style="margin-top:14px">${fPath("office_viet", "TAKI Office Việt", s.taki_apps.office_viet, false)}${fPath("image_batch", "TAKI Image Batch", s.taki_apps.image_batch, false)}${fPath("knowledge_os_inbox", "Hộp thư TAKI Knowledge OS (thư mục nhận Markdown)", s.taki_apps.knowledge_os_inbox)}
-      <p class="small muted">Khi ứng dụng đích chưa cài, TAKI CONVERTER tạo gói .zip thủ công và mở thư mục.</p></div></details>`;
+      <p class="small muted">Khi ứng dụng đích chưa cài, TAKI CONVERTER hỏi nơi lưu rồi tạo gói .zip thủ công ở đó.</p></div></details>`;
   bindPaths(c, async (k, v) => { await api("/settings", {method: "PUT", body: {taki_apps: {...s.taki_apps, [k]: v}}}); s.taki_apps[k] = v; toast("Đã lưu đường dẫn"); });
-  $$("[data-send]", c).forEach(b => b.onclick = async () => { const card = cards.find(x => x[0] === b.dataset.send); const r = await guard(() => api("/taki/send", {method: "POST", body: {app: b.dataset.send, files: card[6]}})); if (r) toast(r.message, !r.ok); });
+  $$("[data-send]", c).forEach(b => b.onclick = async () => { const k = b.dataset.send, card = cards.find(x => x[0] === k), a = st[k];
+    // Ứng dụng đích chưa cài (và Knowledge OS chưa đặt hộp thư) → tạo gói .zip: hỏi nơi lưu trước (BUG-1469)
+    let dest_dir; if (!a.installed && !(k === "knowledge_os" && a.inbox)) {
+      dest_dir = await pickOne({files: false, title: "Chọn thư mục lưu gói", start: localStorage.getItem("taki.exportdir") || (state.output && state.output.dir) || ""}); if (!dest_dir) return;
+      localStorage.setItem("taki.exportdir", dest_dir); }
+    const r = await guard(() => api("/taki/send", {method: "POST", body: {app: k, files: card[6], dest_dir}})); if (r) toast(r.message, !r.ok, 8000); });
 };
 
 /* D56 · Chẩn đoán ứng dụng */
@@ -302,6 +310,7 @@ const DESIGN_ROUTE = {D01: "#/welcome", D02: "#/check", D03: "#/", D04: "#/batch
   D40: "#/history", D41: "#/output", D42: "#/output", D43: "#/presets", D44: "#/presets", D45: "#/presets", D46: "#/pdf/pdfa", D47: "#/route/epub", D48: "#/pdf/metadata", D49: "#/settings", D50: "#/settings/privacy", D51: "#/settings/engines",
   D52: "#/watch", D53: "#/watch", D54: "#/watch/cli", D55: "#/settings/taki", D56: "#/settings/diagnostics"};
 route("designs", async (id) => {
+  if (!(await loadBase()).design_gallery) { location.hash = "#/settings"; return; }   // bản phát hành không có màn thiết kế nội bộ (BUG-1475)
   const c = page({nav: "settings", crumb: ["Thiết kế màn hình"]});
   const m = await loadDesigns(); const f = state.designF = state.designF || {q: "", feat: "", kind: ""};
   const feats = [...new Set(m.screens.flatMap(s => s.features))].sort();

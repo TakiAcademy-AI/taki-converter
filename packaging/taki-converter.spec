@@ -22,7 +22,10 @@ for line in open(os.path.join(ROOT, "taki_converter", "__init__.py"), encoding="
         VERSION = line.split("=", 1)[1].strip().strip("\"'")
 
 hidden = collect_submodules("taki_converter") + collect_submodules("uvicorn") + ["pdf2docx", "pdfplumber"]
-datas = [(os.path.join(ROOT, "taki_converter", "ui", "static"), os.path.join("taki_converter", "ui", "static"))]
+# Giao diện: chép tệp trong ui/static, BỎ ui/static/designs (bộ ảnh thiết kế nội bộ, không phát hành — BUG-1475)
+_static = os.path.join(ROOT, "taki_converter", "ui", "static")
+datas = [(os.path.join(_static, f), os.path.join("taki_converter", "ui", "static")) for f in sorted(os.listdir(_static))
+         if os.path.isfile(os.path.join(_static, f))]
 datas += collect_data_files("pdf2docx")
 # python-pptx / python-docx đọc template qua đường dẫn kiểu "pptx/oxml/../templates/notesMaster.xml" (BUG-1444):
 # - tự gom template, không dựa vào hook của pyinstaller-hooks-contrib (hook-pptx chỉ có từ bản 2024.4);

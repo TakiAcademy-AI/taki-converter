@@ -16,11 +16,12 @@ from ..core.proc import NO_WINDOW
 class ConvertError(Exception):
     """Lỗi có mã dễ hiểu cho người dùng."""
 
-    def __init__(self, code: str, message: str, hint: str = ""):
+    def __init__(self, code: str, message: str, hint: str = "", detail: str = ""):
         super().__init__(message)
         self.code = code
         self.message = message
         self.hint = hint
+        self.detail = detail   # chữ kỹ thuật (stderr của engine…): chỉ ghi vào nhật ký chẩn đoán, không hiện làm thông điệp lỗi
 
 
 @dataclass

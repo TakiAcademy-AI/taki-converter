@@ -123,7 +123,8 @@ def epub_to_text(inputs, out_dir: Path, opts: dict, ctx: Ctx):
         args += ["-t", "gfm"]
     r = run_cmd(args, cwd=str(out_dir))
     if r.returncode != 0:
-        raise ConvertError("E_CONVERT", r.stderr.decode("utf-8", "ignore")[-300:])
+        from .text import pandoc_error
+        raise pandoc_error(r.stderr.decode("utf-8", "ignore"))
     res = [out(dst, target)]
     if (out_dir / assets).exists():
         res.append(out(out_dir / assets, "dir"))
@@ -138,8 +139,11 @@ def to_epub(inputs, out_dir: Path, opts: dict, ctx: Ctx):
     src = paths[0]
     name = opts.get("output_name") or src.stem
     dst = out_dir / f"{name}.epub"
+    from .text import pandoc_at_least
+    # --split-level chỉ có từ Pandoc 3.0; Pandoc 2.x (Ubuntu 22.04 cài 2.9) dùng --epub-chapter-level (BUG-1470)
+    split = "--split-level" if pandoc_at_least(3) else "--epub-chapter-level"
     args = [pandoc, *map(str, paths), "-o", str(dst), "--toc", f"--toc-depth={int(opts.get('toc_depth', 2))}",
-            f"--split-level={int(opts.get('chapter_level', 1))}", "--metadata", f"lang={opts.get('lang', 'vi')}",
+            f"{split}={int(opts.get('chapter_level', 1))}", "--metadata", f"lang={opts.get('lang', 'vi')}",
             "--metadata", f"title={opts.get('title') or src.stem}", f"--resource-path={src.parent}"]
     if opts.get("author"):
         args += ["--metadata", f"author={opts['author']}"]
@@ -155,7 +159,8 @@ def to_epub(inputs, out_dir: Path, opts: dict, ctx: Ctx):
         args += ["-f", "html"]
     r = run_cmd(args, cwd=str(src.parent))
     if r.returncode != 0:
-        raise ConvertError("E_CONVERT", r.stderr.decode("utf-8", "ignore")[-300:])
+        from .text import pandoc_error
+        raise pandoc_error(r.stderr.decode("utf-8", "ignore"))
     for line in r.stderr.decode("utf-8", "ignore").splitlines():
         if "WARNING" in line:
             ctx.warn(line.replace("[WARNING]", "").strip()[:200], kind="epub")
