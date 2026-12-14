@@ -121,11 +121,12 @@ route("settings", async (sub) => {
     <div class="card"><h2>Giới hạn an toàn</h2>${fInput("task_timeout_sec", "Thời gian tối đa mỗi bước (giây)", s.task_timeout_sec, "number")}${fInput("max_file_mb", "Kích thước tệp tối đa (MB)", s.max_file_mb, "number")}
       ${fInput("max_pages", "Số trang tối đa", s.max_pages, "number")}${fInput("max_container_depth", "Độ sâu container tối đa", s.max_container_depth, "number")}${fCheck("include_hidden_files", "Bao gồm tệp ẩn khi thêm thư mục", s.include_hidden_files)}</div></div>
     <div class="card"><h2>Giao diện và thành phần</h2>${fSelect("theme", "Giao diện", [["light", "Sáng"], ["dark", "Tối"], ["system", "Theo hệ thống"]], s.theme)}
-      ${fSelect("font_size", "Cỡ chữ", [[13, "Nhỏ · 13 px"], [14, "Chuẩn · 14 px"], [16, "Lớn · 16 px"]], s.font_size)}${fSelect("language", "Ngôn ngữ", [["vi", "Tiếng Việt"], ["en", "English (chưa dịch giao diện)"]], s.language)}
+      ${fSelect("font_size", "Cỡ chữ", [[13, "Nhỏ · 13 px"], [14, "Chuẩn · 14 px"], [16, "Lớn · 16 px"]], s.font_size)}
       <button class="btn block" id="st-dark" style="margin-bottom:14px">${ic("ext")}Xem chế độ ${document.documentElement.dataset.theme === "dark" ? "sáng" : "tối"}</button>
       ${[["gear", "Engine và OCR", "Xem các khả năng đã được kiểm", "#/settings/engines"], ["target", "Quyền riêng tư", "Lưu lịch sử và cấu hình báo cáo", "#/settings/privacy"],
          ["folder", "Vị trí và tên đầu ra", "Thư mục, mẫu tên, xử lý trùng tên", "#/output"], ["ext", "Tích hợp bộ TAKI", "Office Việt, Image Batch, Knowledge OS", "#/settings/taki"],
-         ["sliders", "Chẩn đoán ứng dụng", "Chạy kiểm tra mẫu, xuất log đã lọc", "#/settings/diagnostics"], ["image", "Thiết kế màn hình", "Bộ 72 ảnh D01–D56 và trạng thái", "#/designs"]].map(([i, t, d, h]) =>
+         ["sliders", "Chẩn đoán ứng dụng", "Chạy kiểm tra mẫu, xuất log đã lọc", "#/settings/diagnostics"],
+         ...(state.status && state.status.design_gallery ? [["image", "Thiết kế màn hình", "Bộ ảnh thiết kế nội bộ (chỉ bản dev)", "#/designs"]] : [])].map(([i, t, d, h]) =>
         `<a class="li click" href="${h}" style="color:inherit;text-decoration:none"><span class="ico">${ic(i)}</span><div class="t"><b>${t}</b><small>${d}</small></div></a>`).join("")}</div></div>`;
   $("#st-dark").onclick = () => { const cur = document.documentElement.dataset.theme === "dark" ? "light" : "dark"; applyTheme(cur); render(); };
   $("#st-save").onclick = async () => { const v = readForm(c); delete v.tmpdir; ["workers", "memory_limit_mb", "temp_quota_mb", "font_size"].forEach(k => v[k] = Number(v[k]));
@@ -160,7 +161,7 @@ SETTINGS_PAGES.engines = async () => {
     ${["vie", "eng"].map(code => { const pk = packs.find(x => x.code === code); return `<tr><td class="b">OCR ${code === "vie" ? "Việt · vi" : "Anh · en"}</td><td>Thiết bị này</td><td>Nhận diện tiếng ${code === "vie" ? "Việt" : "Anh"}</td><td>${pk && E.tesseract.available ? pill("Sẵn sàng", "ok") : pill(E.tesseract.available ? "Thiếu gói" : "Thiếu Tesseract", "warn")}</td>
       <td>${pk ? `<button class="btn" data-test="${code}">${ic("play")}Thử OCR mẫu</button>` : `<button class="btn" data-inst="1">${ic("up")}Cài gói</button>`}</td></tr>`; }).join("")}
     ${packs.filter(x => !["vie", "eng", "osd"].includes(x.code)).map(pk => `<tr><td class="b">OCR · ${esc(pk.code)}</td><td>${pk.source === "app" ? "Gói của ứng dụng" : "Hệ thống"}</td><td>Gói ngôn ngữ bổ sung</td><td>${pill("Sẵn sàng", "ok")}</td><td><button class="btn" data-test="${esc(pk.code)}">${ic("play")}Thử OCR mẫu</button></td></tr>`).join("")}
-    <tr><td class="b">PDF/A</td><td>Thiết bị này</td><td>Xác thực PDF/A</td><td>${E.verapdf.available ? pill("Sẵn sàng · veraPDF", "ok") : pill("Kiểm nội bộ · chưa độc lập", "warn")}</td><td><button class="btn" id="en-pdfa">${ic("ext")}Xem profile</button></td></tr></tbody></table></div>
+    <tr><td class="b">PDF/A</td><td>Thiết bị này</td><td>Xác thực PDF/A</td><td>${E.verapdf.available ? pill("Sẵn sàng · veraPDF", "ok") : pill("Kiểm tra cơ bản · chưa có veraPDF", "warn")}</td><td><button class="btn" id="en-pdfa">${ic("ext")}Xem profile</button></td></tr></tbody></table></div>
     ${alertBox("Có thể cài nhận diện từ gói tệp trên máy (.traineddata). Gói được chép vào thư mục dữ liệu ứng dụng và ưu tiên dùng.", "", "info")}
     <details class="card" style="margin-top:6px"><summary class="b" style="cursor:pointer">Ma trận năng lực theo tuyến (${state.caps.length} tuyến)</summary><div class="tbl dense" style="margin-top:14px"><table><thead><tr><th>Tuyến</th><th>Nguồn → đích</th><th>Trạng thái</th><th>Trung thực</th></tr></thead><tbody>
       ${state.caps.map(cp => `<tr><td class="b">${esc(cp.label)}<div class="small muted mono">${esc(cp.id)}</div></td><td class="small">${cp.sources.map(x => x.toUpperCase()).join(", ")} → ${cp.target.toUpperCase()}</td><td>${statusPill(cp.status)}</td><td>${esc(cp.fidelity || "")}</td></tr>`).join("")}</tbody></table></div>
@@ -302,6 +303,7 @@ const DESIGN_ROUTE = {D01: "#/welcome", D02: "#/check", D03: "#/", D04: "#/batch
   D40: "#/history", D41: "#/output", D42: "#/output", D43: "#/presets", D44: "#/presets", D45: "#/presets", D46: "#/pdf/pdfa", D47: "#/route/epub", D48: "#/pdf/metadata", D49: "#/settings", D50: "#/settings/privacy", D51: "#/settings/engines",
   D52: "#/watch", D53: "#/watch", D54: "#/watch/cli", D55: "#/settings/taki", D56: "#/settings/diagnostics"};
 route("designs", async (id) => {
+  if (!(await loadBase()).design_gallery) { location.hash = "#/settings"; return; }   // bản phát hành không có màn thiết kế nội bộ (BUG-1475)
   const c = page({nav: "settings", crumb: ["Thiết kế màn hình"]});
   const m = await loadDesigns(); const f = state.designF = state.designF || {q: "", feat: "", kind: ""};
   const feats = [...new Set(m.screens.flatMap(s => s.features))].sort();

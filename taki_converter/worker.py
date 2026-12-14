@@ -121,7 +121,7 @@ def main():
         emit({"type": "result", **res})
         return 0
     except ConvertError as e:
-        emit({"type": "error", "code": e.code, "message": e.message, "hint": e.hint})
+        emit({"type": "error", "code": e.code, "message": e.message, "hint": e.hint, "detail": e.detail})
         return 2
     except MemoryError:
         emit({"type": "error", "code": "E_MEMORY", "message": "Vượt giới hạn bộ nhớ của worker",
