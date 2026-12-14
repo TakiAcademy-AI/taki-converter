@@ -60,8 +60,8 @@ PDF_TOOLS.organize = async () => {
     c.innerHTML = ph("Tổ chức và gộp PDF", "Kéo sắp xếp các trang trước khi xuất.") +
       `<div class="row" style="margin-bottom:16px"><button class="btn lg" id="og-add">${ic("plus")}Thêm tài liệu</button><button class="btn lg" id="og-rot">${ic("rotate")}Xoay trang</button><button class="btn lg" id="og-del">${ic("erase")}Bỏ trang</button>
        <button class="btn lg" id="og-blank">${ic("doc")}Chèn trang trắng</button><span class="sp"></span><button class="btn soft lg" id="og-bm" aria-pressed="${org.bookmarks}">${ic("ext")}${org.bookmarks ? "Đã bật bookmark" : "Tạo bookmark"}</button></div>
-      <div class="thumbs" style="grid-template-columns:repeat(auto-fill,minmax(232px,1fr));margin-bottom:18px">${org.pages.slice(0, 120).map((pg, i) => `<figure class="th ${pg.sel ? "sel" : ""}" draggable="true" data-i="${i}" style="margin:0">
-        ${pg.blank ? `<div style="aspect-ratio:.72;background:#fff;border:1px dashed var(--line)"></div>` : `<img alt="${cap(pg)}" loading="lazy" style="transform:rotate(${pg.rot}deg)" src="${url("/preview/thumb", {path: pg.src, page: pg.page, w: 440, password: state.passwords[pg.src]})}">`}
+      <div class="thumbs reorder" id="og-thumbs" style="grid-template-columns:repeat(auto-fill,minmax(232px,1fr));margin-bottom:18px">${org.pages.slice(0, 120).map((pg, i) => `<figure class="th ${pg.sel ? "sel" : ""}" data-i="${i}" style="margin:0" title="Kéo để đổi thứ tự · bấm để chọn">
+        ${pg.blank ? `<div style="aspect-ratio:.72;background:#fff;border:1px dashed var(--line)"></div>` : `<img alt="${cap(pg)}" loading="lazy" draggable="false" style="transform:rotate(${pg.rot}deg)" src="${url("/preview/thumb", {path: pg.src, page: pg.page, w: 440, password: state.passwords[pg.src]})}">`}
         <div class="cap">${pg.blank ? "Trang trắng" : cap(pg)}${pg.rot ? ` · ${pg.rot}°` : ""}</div></figure>`).join("")}</div>
       <div class="grid g-main" style="align-items:start"><div class="card" style="padding-bottom:8px"><h2>Thứ tự xuất</h2>${order.map((p, k) => { const cnt = org.pages.filter(x => x.src === p).length;
         return `<div class="li" draggable="true" data-src="${esc(p)}"><span class="ico">${ic(["png", "jpg", "tiff"].includes(info[p].f.format) ? "image" : "doc")}</span><div class="t"><b>${esc(stem(p))}</b><small>${cnt} trang · ${esc((info[p].f.format || "").toUpperCase())}</small></div>
@@ -71,9 +71,22 @@ PDF_TOOLS.organize = async () => {
         <button class="btn pri" id="og-go">${ic("batch")}${order.length > 1 ? "Gộp PDF" : "Xuất PDF đã sắp xếp"}</button></div></div>`;
     bindPaths(c, (k, v) => { state.output = {...state.output, dir: v, mode: "folder"}; });
     $("[data-k=name]", c).onchange = (e) => org.name = e.target.value;
-    $$(".th", c).forEach(t => { t.onclick = () => { org.pages[+t.dataset.i].sel = !org.pages[+t.dataset.i].sel; draw(); };
-      t.ondragstart = () => { dragI = +t.dataset.i; }; t.ondragover = (e) => e.preventDefault();
-      t.ondrop = (e) => { e.preventDefault(); const [m] = org.pages.splice(dragI, 1); org.pages.splice(+t.dataset.i, 0, m); draw(); }; });
+    // BUG-1467: kéo thẻ trang bằng pointer events. Trước dùng HTML5 drag-and-drop (draggable/ondrop) — chạy ở Chrome nhưng
+    // cửa sổ ứng dụng (pywebview/WebKitGTK) không đổi được thứ tự: dragstart không setData, ảnh trong thẻ bị kéo thay thẻ.
+    let justDragged = false;
+    $$("#og-thumbs .th", c).forEach(t => { t.onclick = () => { if (justDragged) return; org.pages[+t.dataset.i].sel = !org.pages[+t.dataset.i].sel; draw(); };
+      t.onpointerdown = (e) => { if (e.button !== 0) return; dragI = +t.dataset.i; const x0 = e.clientX, y0 = e.clientY; let moving = false, drop = null;
+        const clear = () => $$("#og-thumbs .drop-before, #og-thumbs .drop-after", c).forEach(x => x.classList.remove("drop-before", "drop-after"));
+        const mv = (ev) => { if (!moving && Math.hypot(ev.clientX - x0, ev.clientY - y0) < 6) return;
+          if (!moving) { moving = true; t.classList.add("drag-src"); }
+          clear(); drop = null; const over = document.elementFromPoint(ev.clientX, ev.clientY); const tg = over && over.closest("#og-thumbs .th");
+          if (tg && tg !== t) { const r = tg.getBoundingClientRect(); const after = ev.clientX > r.left + r.width / 2; tg.classList.add(after ? "drop-after" : "drop-before"); drop = +tg.dataset.i + (after ? 1 : 0); } };
+        const up = () => { document.removeEventListener("pointermove", mv); document.removeEventListener("pointerup", up); document.removeEventListener("pointercancel", up);
+          t.classList.remove("drag-src"); clear(); if (!moving) return;
+          justDragged = true; setTimeout(() => { justDragged = false; }, 0);
+          if (drop === null) return; let to = drop > dragI ? drop - 1 : drop; if (to === dragI) return;
+          const [m] = org.pages.splice(dragI, 1); org.pages.splice(to, 0, m); draw(); };
+        document.addEventListener("pointermove", mv); document.addEventListener("pointerup", up); document.addEventListener("pointercancel", up); }; });
     $$("[data-mv]", c).forEach(b => b.onclick = () => { const [k, d] = b.dataset.mv.split("|").map(Number); const ord = [...new Set(org.pages.map(x => x.src))]; const j = k + d; if (j < 0 || j >= ord.length) return;
       [ord[k], ord[j]] = [ord[j], ord[k]]; org.pages = ord.flatMap(s => org.pages.filter(x => x.src === s)); draw(); });
     const sel = () => org.pages.filter(x => x.sel);
