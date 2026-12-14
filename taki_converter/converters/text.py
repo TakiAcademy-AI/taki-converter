@@ -98,7 +98,8 @@ def docx_to_text(inputs, out_dir: Path, opts: dict, ctx: Ctx):
     try:
         _collect(_pandoc_run(args, cwd=out_dir), ctx)
     except ConvertError as e:
-        if target != "md" or "footnotes is not supported" not in e.message:
+        # stderr gốc của Pandoc nằm ở e.detail (thông điệp cho người dùng là tiếng Việt — BUG-1475)
+        if target != "md" or "footnotes is not supported" not in f"{e.detail} {e.message}":
             raise
         _GFM_NO_FOOTNOTES.add(_pandoc())
         args[args.index("gfm+footnotes+pipe_tables")] = "gfm+pipe_tables"
