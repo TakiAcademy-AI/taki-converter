@@ -127,3 +127,14 @@ def test_api_demo_error_is_readable(isolated_home, monkeypatch):
     body = r.json()
     assert "demo" in body["detail"] and "notesMaster.xml" in body["hint"]
     assert not (isolated_home / "demo").exists()  # không để lại bộ tệp mẫu tạo dở
+
+
+def test_mono_font_stack_covers_vietnamese_before_generic():
+    """BUG-1474: 'monospace' trên Ubuntu là DejaVu Sans Mono (thiếu U+1EA0–1EF9) → dấu tiếng Việt bị tách lệch ở khung xem trước TXT.
+    Chuỗi --mono phải có font mono đủ tiếng Việt sẵn trên Linux trước họ chung."""
+    import re
+    from pathlib import Path
+    css = (Path(__file__).resolve().parents[1] / "taki_converter" / "ui" / "static" / "app.css").read_text("utf-8")
+    stack = [f.strip().strip('"') for f in re.search(r"--mono:([^;]*);", css).group(1).split(",")]
+    assert stack[-1] == "monospace"
+    assert {"Liberation Mono", "Noto Sans Mono"} <= set(stack[:-1])
