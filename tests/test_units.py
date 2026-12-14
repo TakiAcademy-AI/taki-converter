@@ -129,6 +129,17 @@ def test_api_demo_error_is_readable(isolated_home, monkeypatch):
     assert not (isolated_home / "demo").exists()  # không để lại bộ tệp mẫu tạo dở
 
 
+def test_mono_font_stack_covers_vietnamese_before_generic():
+    """BUG-1474: 'monospace' trên Ubuntu là DejaVu Sans Mono (thiếu U+1EA0–1EF9) → dấu tiếng Việt bị tách lệch ở khung xem trước TXT.
+    Chuỗi --mono phải có font mono đủ tiếng Việt sẵn trên Linux trước họ chung."""
+    import re
+    from pathlib import Path
+    css = (Path(__file__).resolve().parents[1] / "taki_converter" / "ui" / "static" / "app.css").read_text("utf-8")
+    stack = [f.strip().strip('"') for f in re.search(r"--mono:([^;]*);", css).group(1).split(",")]
+    assert stack[-1] == "monospace"
+    assert {"Liberation Mono", "Noto Sans Mono"} <= set(stack[:-1])
+
+
 def test_workspace_grid_does_not_overflow_narrow_window():
     """BUG-1473: lưới .ws phải khai cột minmax(0,1fr); cột ngầm 'auto' nở theo thanh công cụ → cửa sổ 768 px tràn ngang."""
     import re
