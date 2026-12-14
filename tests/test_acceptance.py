@@ -420,3 +420,48 @@ def test_design_screens_embedded_and_served():
     assert r.status_code == 200 and r.content[:8] == b"\x89PNG\r\n\x1a\n"
     assert c.get("/static/../server/app.py").status_code == 404
     assert c.get("/static/%2e%2e/server/app.py").status_code == 404
+
+
+# --------------------------------------------------------------------------- BUG-1445
+def test_bug1445_pdf_to_docx_layout_under_default_memory_limit(samples, manager, tmp_path):
+    """Giữ bố cục (pdf2docx → opencv) với giới hạn bộ nhớ mặc định 2048 MB: OpenBLAS mở luồng theo số lõi, mỗi luồng
+    giữ vùng nhớ ảo lớn, vượt RLIMIT_AS → worker segfault khi nạp cv2."""
+    pytest.importorskip("pdf2docx")
+    from taki_converter.core.config import load_settings
+    assert load_settings()["memory_limit_mb"] == 2048
+    out = tmp_path / "w"
+    jid = manager.submit(files(samples / "Tài liệu có chữ.pdf"),
+                         {"op": "pdf.to_docx", "options": {"mode": "layout"}, "output": {"mode": "folder", "dir": str(out)}})
+    manager.wait(jid, 300)
+    t = manager.store.tasks(jid)[0]
+    assert t["status"] in ("done", "warning"), (t["error_code"], t["error_message"])
+    assert (out / "Tài liệu có chữ.docx").is_file()
+
+
+@pytest.mark.skipif(os.name == "nt", reason="cần tín hiệu POSIX")
+def test_bug1445_worker_crash_message_not_empty(samples, manager, tmp_path, monkeypatch):
+    """Worker chết vì tín hiệu, stderr trống: thông báo lỗi vẫn phải có mã thoát."""
+    from taki_converter.core import jobs
+    real = jobs.subprocess.Popen
+    crash = "import os, signal, sys; sys.stdin.read(); os.kill(os.getpid(), signal.SIGSEGV)"
+    monkeypatch.setattr(jobs.subprocess, "Popen", lambda cmd, **kw: real([sys.executable, "-c", crash], **kw))
+    jid = manager.submit(files(samples / "Tài liệu có chữ.pdf"),
+                         {"op": "pdf.to_txt", "max_retries": 0, "output": {"mode": "folder", "dir": str(tmp_path / "c")}})
+    manager.wait(jid, 60)
+    t = manager.store.tasks(jid)[0]
+    assert t["error_code"] == "E_WORKER"
+    assert "-11" in t["error_message"] and "SIGSEGV" in t["error_message"], t["error_message"]
+
+
+def test_bug1445_desktop_window_allows_downloads(monkeypatch):
+    """Nút “Xuất nhật ký” tải tệp qua blob; pywebview chặn tải xuống nếu không bật ALLOW_DOWNLOADS."""
+    import types
+    from taki_converter import desktop
+    seen = {}
+    fake = types.ModuleType("webview")
+    fake.settings = {"ALLOW_DOWNLOADS": False}
+    fake.create_window = lambda *a, **k: None
+    fake.start = lambda *a, **k: seen.setdefault("allow", fake.settings["ALLOW_DOWNLOADS"])
+    monkeypatch.setitem(sys.modules, "webview", fake)
+    assert desktop.run_desktop() == 0
+    assert seen["allow"] is True

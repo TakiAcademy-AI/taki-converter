@@ -36,6 +36,9 @@ def run_desktop(port: int = 0, open_window: bool = True, browser: bool = False) 
     if open_window and not browser:
         try:
             import webview  # pywebview (tùy chọn: pip install taki-converter[desktop])
+            # Mặc định pywebview chặn tải xuống: các nút “Xuất nhật ký”, “Xuất báo cáo”… (tải blob) sẽ không làm gì.
+            # Bật lên thì pywebview hỏi nơi lưu bằng hộp thoại của hệ điều hành.
+            webview.settings["ALLOW_DOWNLOADS"] = True
             webview.create_window(APP_NAME, base, width=1440, height=900, min_size=(900, 600))
             webview.start()
             server.should_exit = True

@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import os
 import shutil
+import signal
 import subprocess
 import sys
 import threading
@@ -204,6 +205,17 @@ def _predict(metas, steps) -> list[str]:
         if f in ("doc", "ppt", "xls"):
             pred.append("Định dạng cũ: có thể thay đổi bố cục nhỏ")
     return pred
+
+
+def _worker_crash_message(code: int | None, stderr: str) -> str:
+    """Worker chết mà không gửi kết quả: luôn ghi mã thoát (kèm tên tín hiệu) và đuôi stderr nếu có."""
+    why = f"mã thoát {code}"
+    if code is not None and code < 0:
+        try:
+            why += f", {signal.Signals(-code).name}"
+        except ValueError:
+            pass
+    return f"Worker dừng đột ngột ({why})" + (f": {stderr}" if stderr else "")
 
 
 # =================================================================== quản lý hàng đợi
@@ -439,7 +451,10 @@ class JobManager:
         self.store.event(jid, tid, "run", "info", f"Bắt đầu: {meta.get('route', '')} (lần {t['attempt'] + 1})")
         timeout = float(settings.get("task_timeout_sec") or 900) * max(1, len(steps))
         cmd = [sys.executable, "--worker"] if getattr(sys, "frozen", False) else [sys.executable, "-m", "taki_converter.worker"]
-        env = {**os.environ, "PYTHONIOENCODING": "utf-8"}
+        # OpenBLAS (của numpy và bản kèm opencv mà pdf2docx dùng) mở một luồng cho mỗi lõi CPU, mỗi luồng giữ hàng
+        # trăm MB bộ nhớ ảo. Máy nhiều lõi sẽ vượt RLIMIT_AS (memory_limit_mb) ngay khi nạp cv2 → worker segfault.
+        # Mỗi worker chỉ chạy một task; song song đã nằm ở số worker nên BLAS một luồng là đủ.
+        env = {**os.environ, "PYTHONIOENCODING": "utf-8", "OPENBLAS_NUM_THREADS": "1"}
         proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                                 env=env, cwd=str(Path(__file__).resolve().parents[2]), **NO_WINDOW)
         self.procs[tid] = proc
@@ -472,9 +487,9 @@ class JobManager:
             stage.cleanup()
             return
         if result is None and error is None:
-            err = proc.stderr.read().decode("utf-8", "ignore")[-400:]
+            err = proc.stderr.read().decode("utf-8", "ignore").strip()[-400:]
             error = {"code": "E_WORKER", "message": ("Worker dừng bất thường (quá thời gian hoặc bị hủy)"
-                                                     if proc.returncode in (-9, 137) else f"Worker lỗi: {err}"),
+                                                     if proc.returncode in (-9, 137) else _worker_crash_message(proc.returncode, err)),
                      "hint": "Kiểm tra giới hạn thời gian/bộ nhớ trong Cài đặt"}
         if error:
             self._fail(jid, tid, stage, error, settings)
