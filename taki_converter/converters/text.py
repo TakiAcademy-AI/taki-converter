@@ -20,7 +20,7 @@ def _pandoc() -> str:
 def _pandoc_run(args: list[str], cwd: Path | None = None, timeout: int = 600):
     r = run_cmd([_pandoc(), *args], timeout=timeout, cwd=str(cwd) if cwd else None)
     if r.returncode != 0:
-        raise ConvertError("E_CONVERT", "Pandoc lỗi: " + r.stderr.decode("utf-8", "ignore")[-400:])
+        raise pandoc_error(r.stderr.decode("utf-8", "ignore"))
     for line in r.stderr.decode("utf-8", "ignore").splitlines():
         if "[WARNING]" in line:
             msg = line.replace("[WARNING]", "").strip()
@@ -28,6 +28,16 @@ def _pandoc_run(args: list[str], cwd: Path | None = None, timeout: int = 600):
                 msg = "Không lấy được tài nguyên: " + msg.split("resource", 1)[-1].strip()
             return_msg = msg[:200]
             yield return_msg
+
+
+def pandoc_error(stderr: str) -> ConvertError:
+    """Lỗi Pandoc cho người dùng bằng tiếng Việt; stderr tiếng Anh của Pandoc chỉ vào nhật ký chẩn đoán."""
+    raw = (stderr or "").strip()
+    if re.search(r"Unknown option|extension \S+ is not supported|Unknown (input|output) format|Unknown extension", raw, re.I):
+        return ConvertError("E_ENGINE_VERSION", "Pandoc trên máy chưa hỗ trợ tuyến chuyển đổi này",
+                            "Cập nhật Pandoc lên bản mới (khuyên dùng 3.x) rồi chạy lại", detail=raw[-400:])
+    return ConvertError("E_CONVERT", "Pandoc không chuyển được tệp này",
+                        "Mở tệp nguồn kiểm tra nội dung, hoặc xuất nhật ký để xem chi tiết", detail=raw[-400:])
 
 
 def _collect(gen, ctx: Ctx, kind="conversion"):

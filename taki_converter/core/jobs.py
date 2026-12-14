@@ -623,6 +623,8 @@ class JobManager:
         self.store.update_task(tid, status=status, error_code=error.get("code"), error_message=error.get("message"),
                                error_hint=error.get("hint"), finished_at=time.time())
         self.store.event(jid, tid, "run", "error", f"{error.get('code')}: {error.get('message')}", error.get("hint"))
+        if error.get("detail"):
+            self.store.event(jid, tid, "diagnostic", "info", "Chi tiết kỹ thuật: " + str(error["detail"])[:500])
         job = self.store.job(jid)
         retries = (job.get("config") or {}).get("max_retries", 0) if job else 0
         if status == "error" and cur and (cur["attempt"] or 1) <= retries and error.get("code") in ("E_WORKER", "E_TIMEOUT"):

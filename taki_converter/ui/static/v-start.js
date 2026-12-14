@@ -72,11 +72,13 @@ route("home", async () => {
 });
 
 /* D04 · Thêm tệp vào lô */
-route("batch", async () => {
+route("batch", async (sub) => {
+  // #/batch/new = nút "Tạo lô": mở lô trống (BUG-1477); lô chưa chạy thì hỏi trước khi bỏ tệp
+  if (sub === "new") { await startNewBatch(); history.replaceState(null, "", "#/batch"); return render(); }
   const c = page({nav: "batch", crumb: ["Thêm tệp vào lô"]});
   const fs = state.files;
   c.innerHTML = ph("Thêm tệp vào lô", esc(batchName()), `<button class="btn pri" id="b-next" ${fs.length ? "" : "disabled"}>${ic("arrow")}Tiếp tục</button>`) +
-    `<div class="grid g-main" style="align-items:start"><div class="card" style="padding-bottom:10px"><h2>${fs.length} tệp đã chọn</h2>
+    `<div class="grid g-main" style="align-items:start"><div class="card" style="padding-bottom:10px"><div class="row" style="justify-content:space-between;align-items:center"><h2>${fs.length} tệp đã chọn</h2>${fs.length > 1 ? `<button class="btn ghost" id="b-clear">${ic("x")}Bỏ hết</button>` : ""}</div>
     ${fs.length ? fs.map(f => `<div class="li ${f.path === state.sel ? "sel" : ""} click" data-p="${esc(f.path)}">${ft(f.format)}<div class="t"><b>${esc(f.name)}</b><small>${esc(unitText(f))}</small></div>${f.path === state.sel ? `<span class="pill info plain" style="background:none">● Đã chọn</span>` : ""}<button class="icon-btn plain" data-rm="${esc(f.path)}" aria-label="Bỏ khỏi lô">${ic("x")}</button></div>`).join("")
       : `<div class="empty" style="padding:30px"><p>Chưa có tệp. Kéo tệp vào ô bên phải hoặc chọn từ máy.</p></div>`}</div>
     <div class="stack"><div class="drop-light" id="b-drop"><span class="ico">${ic("up")}</span><h3>Thêm tài liệu</h3><p class="muted" style="margin:0 0 12px">Kéo tệp PDF, Office hoặc ảnh vào lô.</p>
@@ -90,6 +92,7 @@ route("batch", async () => {
   $("#b-next").onclick = () => location.hash = "#/inputs";
   $$("[data-p]").forEach(x => x.onclick = (e) => { if (e.target.closest("[data-rm]")) return; state.sel = x.dataset.p; render(); });
   $$("[data-rm]").forEach(x => x.onclick = () => { removeFile(x.dataset.rm); render(); });
+  if ($("#b-clear")) $("#b-clear").onclick = async () => { if (await confirmBox("Bỏ hết tệp", `Bỏ cả ${fs.length} tệp khỏi lô? Tệp trên máy không bị xóa.`, "Bỏ hết", true)) { clearFiles(); render(); } };
 });
 
 /* D05 · Quét thư mục (và D05-scanning) */

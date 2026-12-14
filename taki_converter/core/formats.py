@@ -289,8 +289,18 @@ def inspect_file(path: str | Path, password: str | None = None) -> dict:
 
 
 def read_text_any(path: Path, encoding: str = "auto") -> tuple[str, str]:
-    """Đọc văn bản với mã hóa chỉ định hoặc tự nhận (utf-8, utf-16, cp1258, windows-1252...)."""
-    raw = Path(path).read_bytes()
+    """Đọc văn bản với mã hóa chỉ định hoặc tự nhận (utf-8, utf-16, cp1258, windows-1252...).
+
+    Windows-1258 ghi chữ Việt bằng chữ gốc + dấu thanh kết hợp (ễ = ê + U+0303), nên giải mã ra chuỗi dấu rời: nhìn giống
+    nhưng tìm / lọc theo chữ gõ bình thường không khớp (BUG-1479). Chuẩn hoá NFC (chữ dựng sẵn) cho riêng mã này."""
+    text, enc = _decode_text(Path(path).read_bytes(), encoding)
+    if str(enc).lower().replace("_", "-") in ("cp1258", "windows-1258"):
+        import unicodedata
+        text = unicodedata.normalize("NFC", text)
+    return text, enc
+
+
+def _decode_text(raw: bytes, encoding: str = "auto") -> tuple[str, str]:
     if encoding and encoding != "auto":
         return raw.decode(encoding, errors="replace"), encoding
     for bom, enc in ((b"\xef\xbb\xbf", "utf-8-sig"), (b"\xff\xfe", "utf-16"), (b"\xfe\xff", "utf-16")):

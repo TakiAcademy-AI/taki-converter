@@ -23,6 +23,16 @@ def _call(ref: str, *a):
     return getattr(importlib.import_module(f"taki_converter.converters.{mod}"), fn)(*a)
 
 
+def _unsupported(fmt, src: Path, target: str) -> ConvertError:
+    """Không có tuyến: nói bằng lời thường — "binary"/không rõ là mã nội bộ, không đưa ra cho người dùng (BUG-1475)."""
+    if not fmt or fmt in ("binary", "unknown", "zip", "ole") or str(fmt).startswith("corrupt"):
+        return ConvertError("E_UNSUPPORTED", f"Không nhận ra loại tệp {src.name} nên chưa chuyển sang {target} được",
+                            "Kiểm tra tệp có mở được bằng ứng dụng gốc không, hoặc đổi đúng đuôi tệp rồi thêm lại",
+                            detail=f"định dạng nhận được: {fmt}")
+    return ConvertError("E_UNSUPPORTED", f"Chưa hỗ trợ chuyển tệp {str(fmt).upper()} sang {target}",
+                        "Chọn định dạng đích khác trong Định dạng đích")
+
+
 def any_to_pdf(inputs, out_dir: Path, opts: dict, ctx: Ctx):
     src = Path(inputs[0])
     fmt = sniff(src)
@@ -35,7 +45,7 @@ def any_to_pdf(inputs, out_dir: Path, opts: dict, ctx: Ctx):
         return [out(dst, "pdf")]
     ref = TO_PDF.get(fmt)
     if not ref:
-        raise ConvertError("E_UNSUPPORTED", f"Không có tuyến {str(fmt).upper()} → PDF")
+        raise _unsupported(fmt, src, "PDF")
     o = {**opts, "_src_format": fmt}
     if fmt in ("png", "jpg", "tiff"):
         o.setdefault("page_mode", "paper")
@@ -86,7 +96,8 @@ def any_to_md(inputs, out_dir: Path, opts: dict, ctx: Ctx):
             clean.write_text(sanitize_html(read_text_any(src)[0], src.parent, False, ctx), "utf-8")
             r = run_cmd([shutil.which("pandoc") or "pandoc", "-f", "html", "-t", "gfm", str(clean), "-o", str(dst)])
             if r.returncode != 0:
-                raise ConvertError("E_CONVERT", "Pandoc lỗi khi chuyển HTML")
+                from .text import pandoc_error
+                raise pandoc_error(r.stderr.decode("utf-8", "ignore"))
             dst.write_text(front_matter(src) + dst.read_text("utf-8"), "utf-8")
         else:
             from ..core.formats import read_text_any
@@ -94,7 +105,7 @@ def any_to_md(inputs, out_dir: Path, opts: dict, ctx: Ctx):
         return [out(dst, "md")]
     if fmt == "epub":
         return _call("epub:epub_to_text", [src], out_dir, o, ctx)
-    raise ConvertError("E_UNSUPPORTED", f"Không có tuyến {str(fmt).upper()} → Markdown")
+    raise _unsupported(fmt, src, "Markdown")
 
 
 def _fix_source(res, src: Path):

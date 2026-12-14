@@ -7,7 +7,8 @@ function routeShort(t) {
   const steps = (t.input_meta || {}).steps || []; const fmts = (t.input_meta || {}).formats || [];
   const first = steps[0] && steps[0].op; const last = steps.length && steps[steps.length - 1].op; const c = state.capIndex[last] || {};
   if (first === "pdf.merge") return "Gộp PDF"; if (first === "pdf.split") return "Tách PDF"; if (first === "pdf.extract") return "Trích nội dung";
-  return `${String(fmts[0] || "?").toUpperCase()} → ${SPECIAL_ROUTE[last] || String(c.target || "?").toUpperCase()}`;
+  const sf = !fmts[0] || ["binary", "unknown"].includes(fmts[0]) || String(fmts[0]).startsWith("corrupt") ? "Tệp lạ" : String(fmts[0]).toUpperCase();
+  return `${sf} → ${SPECIAL_ROUTE[last] || String(c.target || "?").toUpperCase()}`;
 }
 const ACTIVE = ["queued", "running", "verifying", "committing"];
 

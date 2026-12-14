@@ -25,9 +25,9 @@ route("workspace", async () => {
   app.innerHTML = `<div class="ws"><header class="ws-top"><a class="brand" href="#/">${LOGO}<span>TAKI CONVERTER</span></a>
       <div class="crumb"><a href="#/" class="muted" style="color:var(--muted)">Trang chủ›</a><b>${esc(batchName())}</b></div><span class="sp"></span>
       <span class="local">Xử lý trên máy</span><a class="btn lg" href="#/output">${ic("folder")}Vị trí lưu</a></header>
-    <div class="ws-bar"><button class="btn" id="w-add">${ic("plus")}Thêm tệp</button><button class="btn" id="w-dir">${ic("folder")}Thêm thư mục</button>
-      <a class="btn" href="#/targets">${ic("chev")}Định dạng đích</a><button class="btn ghost" id="w-preset">${ic("star")}Lưu preset</button><span class="sp"></span>
-      <a class="btn ghost" href="#/inputs">${ic("check")}Kiểm tra đầu vào</a><button class="icon-btn plain" id="w-theme" aria-label="Đổi sáng/tối" title="Đổi sáng/tối">${ic("moon")}</button></div>
+    <div class="ws-bar"><button class="btn" id="w-add" title="Thêm tệp" aria-label="Thêm tệp">${ic("plus")}<span class="lbl">Thêm tệp</span></button><button class="btn" id="w-dir" title="Thêm thư mục" aria-label="Thêm thư mục">${ic("folder")}<span class="lbl">Thêm thư mục</span></button>
+      <a class="btn" href="#/targets" title="Định dạng đích" aria-label="Định dạng đích">${ic("chev")}<span class="lbl">Định dạng đích</span></a><button class="btn ghost" id="w-preset" title="Lưu preset" aria-label="Lưu preset">${ic("star")}<span class="lbl">Lưu preset</span></button><span class="sp"></span>
+      <a class="btn ghost" href="#/inputs" title="Kiểm tra đầu vào" aria-label="Kiểm tra đầu vào">${ic("check")}<span class="lbl">Kiểm tra đầu vào</span></a><button class="icon-btn plain" id="w-theme" aria-label="Đổi sáng/tối" title="Đổi sáng/tối">${ic("moon")}</button></div>
     <div class="ws-main"><aside class="ws-left" id="w-left"><div class="hd"><h2>Tệp nguồn</h2><button class="icon-btn" id="w-add2" aria-label="Thêm tệp">${ic("plus")}</button></div>
         <div class="search">${ic("search")}<input class="in" id="w-filter" placeholder="Lọc tệp trong lô" aria-label="Lọc tệp trong lô"></div><div class="list" id="w-list"></div></aside>
       <section class="ws-center"><div class="hd" id="w-chd"></div><div class="view" id="w-view"></div></section>

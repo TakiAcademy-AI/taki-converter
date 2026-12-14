@@ -167,8 +167,31 @@ def json_to_table(src: Path, opts: dict, ctx: Ctx) -> dict:
 
 
 # ---------------------------------------------------------------- kiểu dữ liệu
-def infer_column_types(rows: list[list], locale: str = "vi", has_header: bool = True) -> list[str]:
-    body = rows[1:] if has_header else rows
+def header_row_count(rows: list[list], merges: list | None = None, max_rows: int = 4) -> int:
+    """Số dòng tiêu đề của bảng (BUG-1478). Tiêu đề nhiều dòng thường gặp ở bảng trích từ PDF: ô gộp ở dòng đầu
+    ("Quý III" trải hai cột, "Khu vực" trải hai dòng) và dòng dưới chứa tiêu đề con ("Số đơn", "Doanh thu").
+    = dòng cuối của ô gộp bắt đầu từ dòng 0, nối thêm các dòng đầu không có ô nào giống số (khi phía dưới còn dòng có số);
+    ít nhất 1, chừa lại ≥ 1 dòng dữ liệu. Dòng chỉ có chữ bị tính nhầm là tiêu đề không hại: nó vẫn được ghi dạng chữ."""
+    if not rows:
+        return 0
+    n = 1 + max([m[2] for m in (merges or []) if m and m[0] == 0] or [0])
+    limit = max(1, min(max_rows, len(rows) - 1))
+
+    def numeric_like(v) -> bool:
+        s = str(v).strip()
+        return bool(s) and (re.match(r"^-?\d+$", s) or VN_NUMBER.match(s) or EN_NUMBER.match(s)
+                            or DATE_DMY.match(s) or DATE_ISO.match(s)) is not None
+
+    while n < limit and any(str(v).strip() for v in rows[n]) and not any(numeric_like(v) for v in rows[n]) \
+            and any(numeric_like(v) for r in rows[n + 1:] for v in r):
+        n += 1
+    return min(n, limit)
+
+
+def infer_column_types(rows: list[list], locale: str = "vi", has_header: bool = True, header_rows: int | None = None) -> list[str]:
+    if header_rows is None:
+        header_rows = 1 if has_header else 0
+    body = rows[header_rows:]
     ncol = max((len(r) for r in rows), default=0)
     types = []
     for c in range(ncol):

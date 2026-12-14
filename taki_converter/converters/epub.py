@@ -123,7 +123,8 @@ def epub_to_text(inputs, out_dir: Path, opts: dict, ctx: Ctx):
         args += ["-t", "gfm"]
     r = run_cmd(args, cwd=str(out_dir))
     if r.returncode != 0:
-        raise ConvertError("E_CONVERT", r.stderr.decode("utf-8", "ignore")[-300:])
+        from .text import pandoc_error
+        raise pandoc_error(r.stderr.decode("utf-8", "ignore"))
     res = [out(dst, target)]
     if (out_dir / assets).exists():
         res.append(out(out_dir / assets, "dir"))
@@ -155,7 +156,8 @@ def to_epub(inputs, out_dir: Path, opts: dict, ctx: Ctx):
         args += ["-f", "html"]
     r = run_cmd(args, cwd=str(src.parent))
     if r.returncode != 0:
-        raise ConvertError("E_CONVERT", r.stderr.decode("utf-8", "ignore")[-300:])
+        from .text import pandoc_error
+        raise pandoc_error(r.stderr.decode("utf-8", "ignore"))
     for line in r.stderr.decode("utf-8", "ignore").splitlines():
         if "WARNING" in line:
             ctx.warn(line.replace("[WARNING]", "").strip()[:200], kind="epub")
