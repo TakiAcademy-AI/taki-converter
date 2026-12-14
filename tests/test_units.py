@@ -127,3 +127,29 @@ def test_api_demo_error_is_readable(isolated_home, monkeypatch):
     body = r.json()
     assert "demo" in body["detail"] and "notesMaster.xml" in body["hint"]
     assert not (isolated_home / "demo").exists()  # không để lại bộ tệp mẫu tạo dở
+
+
+def test_engine_errors_shown_in_vietnamese_with_technical_detail_kept(tmp_path):
+    """BUG-1475: lỗi cho người dùng là tiếng Việt dễ hiểu; stderr tiếng Anh của Pandoc / mã định dạng nội bộ chỉ nằm ở detail."""
+    from conftest import run_op
+    from taki_converter.converters.text import pandoc_error
+    for raw in ("The extension footnotes is not supported for gfm", "Unknown option --split-level.\nTry pandoc --help"):
+        e = pandoc_error(raw)
+        assert e.code == "E_ENGINE_VERSION" and "Pandoc trên máy" in e.message and raw not in e.message
+        assert raw.splitlines()[0] in e.detail and e.hint
+    e = pandoc_error("pandoc: parse failure")
+    assert e.code == "E_CONVERT" and "parse" not in e.message and "parse failure" in e.detail
+    blob = tmp_path / "du-lieu.bin"
+    blob.write_bytes(bytes(range(256)) * 8)
+    with pytest.raises(ConvertError) as ei:
+        run_op("auto.to_pdf", [blob], tmp_path / "o")
+    assert "BINARY" not in ei.value.message.upper() and "du-lieu.bin" in ei.value.message and ei.value.hint
+
+
+def test_design_gallery_only_in_dev(monkeypatch):
+    """BUG-1475: màn "Thiết kế màn hình" không có ở bản phát hành; chỉ bật khi chạy từ mã nguồn với TAKI_CONVERTER_DEV=1."""
+    from taki_converter.server.app import design_gallery_enabled
+    monkeypatch.delenv("TAKI_CONVERTER_DEV", raising=False)
+    assert design_gallery_enabled() is False
+    monkeypatch.setenv("TAKI_CONVERTER_DEV", "1")
+    assert design_gallery_enabled() is True
