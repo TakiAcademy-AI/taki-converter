@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import datetime as _dt
+import functools
 import re
 import shutil
 from pathlib import Path
@@ -15,6 +16,27 @@ def _pandoc() -> str:
     if not p:
         raise ConvertError("E_ENGINE_MISSING", "Chưa cài Pandoc", "Cài Pandoc để dùng tuyến văn bản")
     return p
+
+
+@functools.lru_cache(maxsize=8)
+def _pandoc_version_of(path: str) -> tuple[int, ...]:
+    r = run_cmd([path, "--version"], timeout=60)
+    m = re.search(r"pandoc(?:\.exe)?\s+(\d+(?:\.\d+)*)", (r.stdout or b"").decode("utf-8", "ignore"))
+    return tuple(int(x) for x in m.group(1).split(".")) if m else ()
+
+
+def pandoc_version() -> tuple[int, ...]:
+    """Phiên bản Pandoc trên máy, vd (2, 9, 2, 1). Ubuntu 22.04 cài sẵn Pandoc 2.9 (BUG-1470): thiếu nhiều tuỳ chọn của
+    Pandoc 3 (--split-level, --embed-resources, gfm+footnotes) nên phải chọn tuỳ chọn theo phiên bản. () = không đọc được."""
+    return _pandoc_version_of(_pandoc())
+
+
+def pandoc_at_least(*v: int) -> bool:
+    cur = pandoc_version()
+    return not cur or cur >= v      # không đọc được phiên bản: giả định bản mới như trước
+
+
+_GFM_NO_FOOTNOTES: set[str] = set()   # đường dẫn pandoc đã từ chối gfm+footnotes (khỏi thử lại mỗi tệp)
 
 
 def _pandoc_run(args: list[str], cwd: Path | None = None, timeout: int = 600):
@@ -51,7 +73,8 @@ def docx_to_text(inputs, out_dir: Path, opts: dict, ctx: Ctx):
     args = ["-f", "docx", str(src), "-o", str(dst), "--wrap=none"]
     produced = [dst]
     if target == "md":
-        args += ["-t", "gfm+footnotes+pipe_tables"]
+        # footnotes cho gfm chỉ có ở Pandoc mới; Pandoc 2.9 báo "The extension footnotes is not supported for gfm" (BUG-1470)
+        args += ["-t", "gfm+pipe_tables" if _pandoc() in _GFM_NO_FOOTNOTES else "gfm+footnotes+pipe_tables"]
     elif target == "html":
         args += ["-t", "html5", "-s", "--metadata", f"title={src.stem}"]
     else:
@@ -59,10 +82,19 @@ def docx_to_text(inputs, out_dir: Path, opts: dict, ctx: Ctx):
     assets = out_dir / f"{src.stem}_assets"
     if target in ("md", "html") and assets_mode != "none":
         if target == "html" and assets_mode == "embed":
-            args += ["--embed-resources"]
+            args += ["--embed-resources" if pandoc_at_least(2, 19) else "--self-contained"]
         else:
             args += [f"--extract-media={assets.name}"]
-    _collect(_pandoc_run(args, cwd=out_dir), ctx)
+    try:
+        _collect(_pandoc_run(args, cwd=out_dir), ctx)
+    except ConvertError as e:
+        if target != "md" or "footnotes is not supported" not in e.message:
+            raise
+        _GFM_NO_FOOTNOTES.add(_pandoc())
+        args[args.index("gfm+footnotes+pipe_tables")] = "gfm+pipe_tables"
+        _collect(_pandoc_run(args, cwd=out_dir), ctx)
+        ctx.warn("Pandoc trên máy chưa hỗ trợ chú thích cuối trang cho Markdown GitHub — chú thích được giữ ở dạng HTML. "
+                 "Cập nhật Pandoc 3 để có chú thích dạng [^1]", kind="engine", severity="info")
     if target == "md" and opts.get("source_header", True):
         dst.write_text(front_matter(src) + dst.read_text("utf-8"), "utf-8")
     if assets.exists():

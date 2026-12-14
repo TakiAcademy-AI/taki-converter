@@ -138,8 +138,11 @@ def to_epub(inputs, out_dir: Path, opts: dict, ctx: Ctx):
     src = paths[0]
     name = opts.get("output_name") or src.stem
     dst = out_dir / f"{name}.epub"
+    from .text import pandoc_at_least
+    # --split-level chỉ có từ Pandoc 3.0; Pandoc 2.x (Ubuntu 22.04 cài 2.9) dùng --epub-chapter-level (BUG-1470)
+    split = "--split-level" if pandoc_at_least(3) else "--epub-chapter-level"
     args = [pandoc, *map(str, paths), "-o", str(dst), "--toc", f"--toc-depth={int(opts.get('toc_depth', 2))}",
-            f"--split-level={int(opts.get('chapter_level', 1))}", "--metadata", f"lang={opts.get('lang', 'vi')}",
+            f"{split}={int(opts.get('chapter_level', 1))}", "--metadata", f"lang={opts.get('lang', 'vi')}",
             "--metadata", f"title={opts.get('title') or src.stem}", f"--resource-path={src.parent}"]
     if opts.get("author"):
         args += ["--metadata", f"author={opts['author']}"]
