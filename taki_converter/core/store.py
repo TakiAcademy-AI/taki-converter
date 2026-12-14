@@ -11,6 +11,10 @@ from pathlib import Path
 from .. import SCHEMA_VERSION
 from .config import app_data_dir
 
+FINAL_JOB = ("done", "warning", "error", "cancelled", "partial")
+# config của lô được lưu bằng json.dumps mặc định (", " / ": ") → khớp chuỗi này khi lô chạy lúc tắt lưu lịch sử
+NO_HISTORY_MARK = '%"keep_history": false%'
+
 MIGRATIONS = {
     1: """
     CREATE TABLE IF NOT EXISTS meta(key TEXT PRIMARY KEY, value TEXT);
@@ -141,6 +145,10 @@ class Store:
         if q.get("route"):
             sql += " AND config LIKE ?"
             args.append(f'%"op": "{q["route"]}"%')
+        if q.get("history"):
+            # Lô chạy khi đã tắt "Lưu lịch sử trên máy" không hiện trong Lịch sử khi đã xong (BUG-1471); lô đang chạy vẫn hiện
+            sql += f" AND NOT (config LIKE ? AND status IN ({','.join('?' * len(FINAL_JOB))}))"
+            args += [NO_HISTORY_MARK, *FINAL_JOB]
         sql += " ORDER BY created_at DESC LIMIT ?"
         args.append(limit)
         return [self._row(r, ["config"]) for r in self.db.execute(sql, args).fetchall()]
@@ -249,6 +257,14 @@ class Store:
     def seen_list(self, rid: str, limit=200) -> list[dict]:
         return [dict(r) for r in self.db.execute(
             "SELECT * FROM watch_seen WHERE rule_id=? ORDER BY processed_at DESC LIMIT ?", (rid, limit))]
+
+    def purge_unkept(self):
+        """Xoá hẳn các lô đã xong được chạy khi tắt "Lưu lịch sử trên máy" (gọi lúc mở ứng dụng)."""
+        rows = self.db.execute(f"SELECT id FROM jobs WHERE config LIKE ? AND status IN ({','.join('?' * len(FINAL_JOB))})",
+                               (NO_HISTORY_MARK, *FINAL_JOB)).fetchall()
+        for j in rows:
+            self.delete_job(j["id"])
+        return len(rows)
 
     def purge_history(self, days: int):
         cutoff = time.time() - days * 86400

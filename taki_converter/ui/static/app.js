@@ -306,6 +306,11 @@ async function conflictDialog(t) {
     {size: "wide", onOpen: (bg) => { $$("[data-c]", bg).forEach(b => b.onclick = () => { pick = b.dataset.c; draw(bg); }); draw(bg); }});
 }
 
+// Preset chỉ ghi cho lô khi tuyến chuyển đổi vẫn đúng như lúc áp preset: trước đây state.presetId giữ mãi sau khi dùng
+// một preset nên Lịch sử ghi "Đóng gói khóa học" cho cả các lô sau không dùng preset (BUG-1471).
+// So theo chuỗi thao tác (op), không theo tuỳ chọn: chỉnh tuỳ chọn trong preset vẫn tính là dùng preset.
+const pipeOps = (pipes) => JSON.stringify((pipes || []).map(p => (p || []).map(s => s.op)));
+const activePresetId = () => state.presetId && state.presetPipes === pipeOps(state.pipelines) ? state.presetId : null;
 async function startBatch({sample = false, extra = {}} = {}) {
   if (!state.pipelines.some(p => p.length)) { toast("Chọn định dạng đích trước", true); return; }
   let cfg = buildConfig({...(sample ? {sample: 1} : {}), ...extra});
@@ -330,7 +335,7 @@ async function startBatch({sample = false, extra = {}} = {}) {
   const signed = p.tasks.some(t => (t.meta.reasons || []).some(r => /chữ ký số/.test(r)));
   if (signed && !(await signedDialog())) return;
   const r = await guard(() => api("/jobs", {method: "POST", body: {files: runnableFiles(), config: cfg, passwords: state.passwords,
-    name: sample ? `Chạy thử · ${batchName()}` : batchName(), preset_id: state.presetId, confirm_overwrite: confirmOverwrite}}));
+    name: sample ? `Chạy thử · ${batchName()}` : batchName(), preset_id: activePresetId(), confirm_overwrite: confirmOverwrite}}));
   if (r && !sample) state.batchStarted = true;   // lô đã chạy: "Tạo lô" sau đó mở lô trống không cần hỏi
   if (r) location.hash = "#/job/" + r.id;
 }

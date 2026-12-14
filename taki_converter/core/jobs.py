@@ -322,6 +322,10 @@ class JobManager:
         if p["summary"]["overwrite"] and not confirm_overwrite:
             raise PermissionError("Có tệp sẽ bị ghi đè — cần xác nhận (confirm_overwrite)")
         cfg_frozen = p["config"]
+        # "Lưu lịch sử trên máy" tắt (history_days = 0): đánh dấu lô để Lịch sử không liệt kê và lần mở app sau xoá hẳn.
+        # Trước đây cài đặt này chỉ dùng cho việc dọn lịch sử cũ, lô mới vẫn hiện trong Lịch sử (BUG-1471).
+        if not int(load_settings().get("history_days") or 0):
+            cfg_frozen = {**cfg_frozen, "keep_history": False}
         jid = self.store.create_job(name or f"Lô {time.strftime('%d/%m %H:%M')}", cfg_frozen, p["tasks"], source,
                                     preset_id)
         if passwords:

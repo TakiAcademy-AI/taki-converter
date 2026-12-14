@@ -155,7 +155,7 @@ route("history", async () => {
     $$("[data-re]", c).forEach(a => a.onclick = async (e) => { e.preventDefault(); const r = await guard(() => api(`/jobs/${a.dataset.re}/reopen`)); if (!r) return;
       if (!r.files.length) return toast("Tệp nguồn của lô này không còn trên máy", true);
       state.files = []; state.perFile = r.config.per_file || {}; state.perGroup = r.config.per_group || {}; await addPaths(r.files);
-      state.pipelines = r.config.pipelines; state.output = r.config.output; state.combine = !!r.config.combine; state.presetId = r.preset_id; state.batchName = r.name; location.hash = "#/workspace"; });
+      state.pipelines = r.config.pipelines; state.output = r.config.output; state.combine = !!r.config.combine; state.presetId = r.preset_id; state.presetPipes = pipeOps(state.pipelines); state.batchName = r.name; location.hash = "#/workspace"; });
   };
   draw();
 });
