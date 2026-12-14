@@ -246,9 +246,10 @@ def create_app(start_workers: bool = True) -> FastAPI:
         return previews.info(Path(path), password)
 
     @app.get("/api/preview/thumb")
-    def preview_thumb(path: str, page: int = 1, w: int = 300, password: str | None = None, proc: str = ""):
+    def preview_thumb(path: str, page: int = 1, w: int = 300, password: str | None = None, proc: str = "",
+                      sheet: str = ""):
         from ..converters import previews
-        png = previews.thumb(Path(path), page, w, password)
+        png = previews.thumb(Path(path), page, w, password, sheet or None)
         return Response(png, media_type="image/png", headers={"Cache-Control": "max-age=60"})
 
     @app.get("/api/preview/table")

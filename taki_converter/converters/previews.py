@@ -1,6 +1,7 @@
 """Xem trước: thông tin đơn vị (trang/sheet/slide), thumbnail, đoạn văn bản an toàn (F12)."""
 from __future__ import annotations
 
+import hashlib
 import io
 import shutil
 import tempfile
@@ -26,10 +27,13 @@ def key_lock(key: str) -> threading.Lock:
         return _LOCKS.setdefault(key, threading.Lock())
 
 
-def _office_pdf(path: Path) -> Path:
+def _office_pdf(path: Path, sheet: str | None = None) -> Path:
+    """PDF xem trước của tệp Office; sheet: chỉ in sheet đó (bảng tính)."""
     cache = app_data_dir() / "cache" / "preview"
     cache.mkdir(parents=True, exist_ok=True)
     key = fingerprint(path)
+    if sheet:
+        key += "-" + hashlib.sha256(sheet.encode("utf-8")).hexdigest()[:12]
     out = cache / f"{key}.pdf"
     if out.exists():
         return out
@@ -38,18 +42,22 @@ def _office_pdf(path: Path) -> Path:
             return out
         d = Path(tempfile.mkdtemp(prefix=f"w-{key[:16]}-", dir=cache))
         try:
-            pdf = soffice_convert(path, d, "pdf", timeout=180)
+            if sheet:
+                from .office import sheet_to_pdf
+                pdf = Path(sheet_to_pdf([path], d / "o", {"sheets": [sheet]}, Ctx(work_dir=d))[0]["path"])
+            else:
+                pdf = soffice_convert(path, d, "pdf", timeout=180)
             pdf.replace(out)
         finally:
             shutil.rmtree(d, ignore_errors=True)
     return out
 
 
-def _pdf_for(path: Path, fmt: str) -> Path | None:
+def _pdf_for(path: Path, fmt: str, sheet: str | None = None) -> Path | None:
     if fmt == "pdf":
         return path
     if fmt in OFFICE:
-        return _office_pdf(path)
+        return _office_pdf(path, sheet if fmt in ("xlsx", "xls", "ods") else None)
     return None
 
 
@@ -108,7 +116,7 @@ def info(path: Path, password: str | None = None) -> dict:
     return res
 
 
-def thumb(path: Path, page: int = 1, width: int = 300, password: str | None = None) -> bytes:
+def thumb(path: Path, page: int = 1, width: int = 300, password: str | None = None, sheet: str | None = None) -> bytes:
     import pymupdf
     fmt = sniff(path)
     width = max(40, min(int(width), 2400))
@@ -126,7 +134,7 @@ def thumb(path: Path, page: int = 1, width: int = 300, password: str | None = No
         doc = pymupdf.open(str(path))
         doc.layout(width=420, height=595, fontsize=11)
     else:
-        pdf = _pdf_for(path, fmt)
+        pdf = _pdf_for(path, fmt, sheet)
         if not pdf:
             return _placeholder(fmt or "?", width)
         doc = open_pdf(pdf, Ctx(passwords={str(pdf): password} if password else {}))

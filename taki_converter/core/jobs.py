@@ -15,7 +15,7 @@ from .capability import OP_INDEX, op_status
 from .config import load_settings
 from .formats import inspect_file
 from .fsutil import StagingArea, can_write, commit, free_space, sha256, write_manifest
-from .naming import plan_output, same_physical, unique_path
+from .naming import plan_output, render_sheet_name, same_physical, unique_path
 from .proc import NO_WINDOW
 from .store import Store
 from .verify import verify_output
@@ -129,9 +129,27 @@ def plan(files: list[dict], cfg: dict, passwords: dict | None = None) -> dict:
                 stem = (eff[0].get("options") or {}).get("output_name") or f"{src.stem}_gop"
                 name_stem_src = src.with_name(stem + src.suffix)
             fmt_for_name = "dir" if target_fmt == "dir" else target_fmt
+            # {sheet}: 1 sheet → điền tên sheet; nhiều sheet + mẫu có {sheet} → mỗi sheet một tệp, đặt tên lúc ghi
+            sheet_extra, sheet_spec, sheet_paths = {}, None, []
+            if last_op["group"] == "sheet" and fmt0 in ("xlsx", "xls", "ods") and not multi_in:
+                chosen = list((eff[-1].get("options") or {}).get("sheets") or [])
+                known = chosen or (metas[0].get("units") or {}).get("names") or []
+                if len(known) == 1:
+                    sheet_extra = {"sheet": known[0]}
+                if "{sheet" in out["template"]:
+                    sheet_spec = {"template": out["template"], "name": src.stem, "fmt": fmt_for_name, "index": idx,
+                                  "ascii_only": out.get("ascii_only", False)}
+                    if last_op["id"] == "sheet.to_pdf" and len(known) != 1:
+                        eff = [*eff[:-1], {**eff[-1], "options": {**(eff[-1].get("options") or {}), "per_sheet": True}}]
+                        t["meta"]["steps"] = eff
             po = plan_output(name_stem_src, fmt=fmt_for_name, mode=out["mode"], out_dir=out.get("dir"), root=root,
                              template=out["template"] if not multi_out else "{name}_" + target_fmt,
-                             index=idx, ascii_only=out.get("ascii_only", False))
+                             index=idx, ascii_only=out.get("ascii_only", False), extra=sheet_extra)
+            if sheet_spec:
+                po["sheet_name"] = sheet_spec
+                if len(known) > 1:
+                    sheet_paths = [Path(po["dir"]) / render_sheet_name(sheet_spec, s) for s in known]
+                    po["path"], po["name"] = str(sheet_paths[0]), sheet_paths[0].name
             if multi_out:
                 po["name"] = Path(po["name"]).stem if po["name"].endswith("." + fmt_for_name) else po["name"]
                 po["path"] = str(Path(po["dir"]) / po["name"])
@@ -154,7 +172,15 @@ def plan(files: list[dict], cfg: dict, passwords: dict | None = None) -> dict:
             conflict = None
             exists = final.exists() or (final.with_suffix("").exists() if multi_out else False)
             key = str(final).lower()
-            if exists or key in taken:
+            if sheet_paths:   # mỗi sheet một tệp: trùng tên xử lý từng tệp lúc ghi theo cùng quy tắc
+                hit = [p for p in sheet_paths if p.exists() or str(p).lower() in taken]
+                taken.update(str(p).lower() for p in sheet_paths)
+                if hit:
+                    conflict = out["conflict"]
+                    po["conflict_with"] = str(hit[0])
+                    if conflict == "overwrite":
+                        reasons.append("Sẽ GHI ĐÈ đầu ra đã có (cần xác nhận)")
+            elif exists or key in taken:
                 conflict = out["conflict"]
                 po["conflict_with"] = str(final)
                 if conflict == "suffix":
@@ -567,7 +593,13 @@ class JobManager:
     def _commit_plan(self, planned: dict, outputs: list[dict], staging: Path) -> list[dict]:
         mapping = []
         primary = [o for o in outputs if o["format"] != "dir"]
-        if planned.get("multi") or len(primary) > 1:
+        spec = planned.get("sheet_name")
+        if spec and primary and all(o.get("sheet") for o in primary):   # mẫu tên có {sheet}: tên theo từng sheet
+            for o in outputs:
+                name = render_sheet_name(spec, o["sheet"]) if o.get("sheet") else Path(o["path"]).name
+                mapping.append({"tmp": o["path"], "final": str(Path(planned["dir"]) / name), "output": o,
+                                "sheet": o.get("sheet")})
+        elif planned.get("multi") or len(primary) > 1:
             folder = Path(planned["path"]) if planned.get("multi") else Path(planned["dir"]) / Path(planned["name"]).stem
             for o in outputs:
                 mapping.append({"tmp": o["path"], "final": str(folder / Path(o["path"]).name), "output": o,

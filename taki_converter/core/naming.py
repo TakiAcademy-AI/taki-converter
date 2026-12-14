@@ -86,6 +86,12 @@ def render_template(template: str, *, name: str, fmt: str, index: int = 1, page:
     return out
 
 
+def render_sheet_name(spec: dict, sheet: str) -> str:
+    """Tên tệp của một sheet khi mẫu tên có {sheet} (mỗi sheet một tệp). spec do plan() lưu trong planned."""
+    raw = render_template(spec["template"], name=spec["name"], fmt=spec["fmt"], index=spec.get("index", 1), sheet=sheet)
+    return sanitize_component(raw, spec.get("ascii_only", False))[0]
+
+
 def unique_path(target: Path, taken: set[str] | None = None, case_insensitive: bool = True) -> Path:
     """Thêm hậu tố (1), (2)... nếu trùng trên đĩa hoặc trong lô (so sánh không phân biệt hoa/thường)."""
     taken = taken if taken is not None else set()
