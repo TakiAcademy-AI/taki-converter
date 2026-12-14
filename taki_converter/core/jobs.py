@@ -13,7 +13,7 @@ from pathlib import Path
 
 from .capability import OP_INDEX, op_status
 from .config import load_settings
-from .formats import inspect_file
+from .formats import BLOCKED_STATUSES, apply_input_limits, inspect_file
 from .fsutil import StagingArea, can_write, commit, free_space, sha256, write_manifest
 from .naming import plan_output, render_sheet_name, same_physical, unique_path
 from .proc import NO_WINDOW
@@ -69,7 +69,7 @@ def plan(files: list[dict], cfg: dict, passwords: dict | None = None) -> dict:
     tasks, issues = [], []
     inspected = {}
     for f in files:
-        inspected[f["path"]] = inspect_file(f["path"], passwords.get(f["path"]) or passwords.get("*"))
+        inspected[f["path"]] = apply_input_limits(inspect_file(f["path"], passwords.get(f["path"]) or passwords.get("*")), settings)
     if cfg.get("sample"):
         n = int(cfg["sample"])
         files = files[:n]
@@ -95,7 +95,7 @@ def plan(files: list[dict], cfg: dict, passwords: dict | None = None) -> dict:
             status, reasons = "queued", []
             for m in metas:
                 st = m["status"]
-                if st in ("corrupt", "unsupported", "missing", "no_permission", "not_ready"):
+                if st in BLOCKED_STATUSES:
                     status = "skipped"
                     reasons += m["issues"]
                 elif st == "needs_password":

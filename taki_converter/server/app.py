@@ -24,7 +24,7 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from .. import APP_NAME, __version__
 from ..converters.base import ConvertError, Ctx
 from ..core import capability, config, engines, integrations, presets, report
-from ..core.formats import FORMAT_LABEL, inspect_file, sniff
+from ..core.formats import FORMAT_LABEL, apply_input_limits, inspect_file, sniff
 from ..core.fsutil import fingerprint, open_in_os, scan_inputs
 from ..core.jobs import JobManager, plan
 from ..core.watch import Watcher, ensure_out_dir_safe
@@ -202,10 +202,11 @@ def create_app(start_workers: bool = True) -> FastAPI:
         pw = body.get("passwords") or {}
         roots = {f["path"]: f for f in (body.get("files") or [])}
         files = sc["files"]
+        settings = config.load_settings()
         for f in files:
             if f["path"] in roots:
                 f.update(root=roots[f["path"]].get("root", f["root"]), rel=roots[f["path"]].get("rel", f["rel"]))
-            info = inspect_file(f["path"], pw.get(f["path"]))
+            info = apply_input_limits(inspect_file(f["path"], pw.get(f["path"])), settings)
             f.update(info)
             f["routes"] = [c["id"] for c in capability.routes_for(info.get("format") or "")]
         # trùng nội dung
