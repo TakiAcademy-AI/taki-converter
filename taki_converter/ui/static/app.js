@@ -26,7 +26,20 @@ async function api(path, opts = {}) {
 const url = (path, params = {}) => `/api${path}?${qs({...params, token: TOKEN})}`;
 function toast(msg, err = false, ms = 4200) { const t = document.createElement("div"); t.className = "toast" + (err ? " err" : ""); t.setAttribute("role", "status"); t.textContent = msg; $("#toasts").append(t); setTimeout(() => t.remove(), ms); }
 async function guard(fn) { try { return await fn(); } catch (e) { toast((e.data && e.data.hint) ? `${e.message} — ${e.data.hint}` : e.message, true, 7000); console.error(e); } }
-function download(name, text, type = "application/json") { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], {type})); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }
+/* Xuất tệp (BUG-1469): trước đây tải blob / điều hướng tới URL CSV — cửa sổ ứng dụng (pywebview, WebKitGTK) không hỏi nơi lưu
+   và không báo gì, nên các nút Báo cáo CSV, Xuất lịch sử, Xuất preset, Xuất nhật ký… như không chạy. Giờ hỏi thư mục bằng
+   trình chọn của app, ghi tệp qua /api/export/save rồi báo đường dẫn. content: chuỗi hoặc hàm trả chuỗi (đọc sau khi chọn nơi lưu). */
+async function saveExport(name, content) {
+  const start = localStorage.getItem("taki.exportdir") || (state.output && state.output.dir) || "";
+  const dir = await pickOne({files: false, title: `Chọn thư mục lưu “${name}”`, start}); if (!dir) return null;
+  const r = await guard(async () => { const text = typeof content === "function" ? await content() : content;
+    return api("/export/save", {method: "POST", body: {dir, name, text}}); });
+  if (r) { localStorage.setItem("taki.exportdir", r.dir); toast(`Đã lưu ${r.name} vào ${r.dir}`, false, 8000); }
+  return r;
+}
+function download(name, text) { return saveExport(name, text); }
+// Tệp do server dựng (CSV báo cáo / lịch sử, JSON preset): đọc nội dung qua API rồi lưu như trên
+const exportFromApi = (name, path) => saveExport(name, async () => { const d = await api(path); return typeof d === "string" ? d : JSON.stringify(d, null, 2); });
 
 /* ------------------------------------------------------------------ biểu tượng (nét, 16px) */
 const ICONS = {
