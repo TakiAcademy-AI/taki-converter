@@ -127,3 +127,37 @@ def test_api_demo_error_is_readable(isolated_home, monkeypatch):
     body = r.json()
     assert "demo" in body["detail"] and "notesMaster.xml" in body["hint"]
     assert not (isolated_home / "demo").exists()  # không để lại bộ tệp mẫu tạo dở
+
+
+def test_input_check_reports_file_over_size_limit(tmp_path, monkeypatch):
+    """BUG-1480: Kiểm tra đầu vào phải báo ngay tệp vượt "Kích thước tệp tối đa" trong Cài đặt (trước chỉ lỗi lúc chạy),
+    và lô bỏ qua tệp đó kèm lý do, tệp khác vẫn chạy."""
+    from pathlib import Path
+
+    import pymupdf
+
+    from taki_converter.core import config
+    from taki_converter.core.formats import apply_input_limits, inspect_file
+    from taki_converter.core.jobs import plan
+    big, small = tmp_path / "Báo cáo nặng.pdf", tmp_path / "Phụ lục.pdf"
+    for p, n in ((big, 1), (small, 1)):
+        d = pymupdf.open()
+        for _ in range(n):
+            d.new_page()
+        d.save(p)
+        d.close()
+    with open(big, "ab") as fh:          # đệm cho tệp > 1 MB mà PDF vẫn mở được
+        fh.write(b"%" + b"0" * (1_300_000) + b"\n")
+    settings = {**config.load_settings(), "max_file_mb": 1}
+    info = apply_input_limits(inspect_file(big), settings)
+    assert info["status"] == "too_large" and "vượt giới hạn 1 MB" in info["issues"][-1]
+    assert apply_input_limits(inspect_file(small), settings)["status"] == "ok"
+    pages = apply_input_limits(inspect_file(small), {"max_file_mb": 0, "max_pages": 0})
+    assert pages["status"] == "ok"
+    monkeypatch.setattr("taki_converter.core.jobs.load_settings", lambda: settings)
+    p = plan([{"path": str(big)}, {"path": str(small)}],
+             {"pipelines": [[{"op": "pdf.compress", "options": {}}]], "output": {"mode": "folder", "dir": str(tmp_path / "o")}})
+    st = {Path(t["inputs"][0]).name: t for t in p["tasks"]}
+    assert st["Báo cáo nặng.pdf"]["status"] == "skipped"
+    assert any("vượt giới hạn" in r for r in st["Báo cáo nặng.pdf"]["meta"]["reasons"])
+    assert st["Phụ lục.pdf"]["status"] == "queued"

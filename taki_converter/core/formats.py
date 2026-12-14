@@ -200,6 +200,30 @@ def count_units(path: Path, fmt: str) -> dict:
     return {"unit": None, "count": None}
 
 
+BLOCKED_STATUSES = ("corrupt", "unsupported", "missing", "no_permission", "not_ready", "too_large")
+
+
+def apply_input_limits(info: dict, settings: dict) -> dict:
+    """Giới hạn an toàn trong Cài đặt (kích thước tệp, số trang PDF) áp ngay lúc kiểm đầu vào — trước đây chỉ worker kiểm
+    lúc chạy nên Kiểm tra đầu vào ghi "Sẵn sàng" cho tệp vượt giới hạn (BUG-1480). Cùng ngưỡng với worker.check_input_limits."""
+    if info.get("status") in BLOCKED_STATUSES:
+        return info
+    max_mb = float(settings.get("max_file_mb") or 0)
+    size = info.get("size") or 0
+    if max_mb and size > max_mb * 1024 * 1024:
+        info["status"] = "too_large"
+        info["issues"] = info.get("issues", []) + [
+            f"Tệp {size / 1048576:.1f} MB vượt giới hạn {max_mb:g} MB trong Cài đặt — tăng giới hạn hoặc bỏ tệp khỏi lô".replace(".", ",", 1)]
+        return info
+    pages = (info.get("pdf") or {}).get("pages")
+    max_pages = int(settings.get("max_pages") or 0)
+    if max_pages and pages and pages > max_pages:
+        info["status"] = "too_large"
+        info["issues"] = info.get("issues", []) + [
+            f"Tệp có {pages} trang, vượt giới hạn {max_pages} trang trong Cài đặt — tăng giới hạn hoặc bỏ tệp khỏi lô"]
+    return info
+
+
 def inspect_file(path: str | Path, password: str | None = None) -> dict:
     """Kiểm nguồn: định dạng thực vs extension, hỏng, khóa, quyền đọc, file chưa sẵn sàng."""
     p = Path(path)
