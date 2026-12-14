@@ -24,6 +24,12 @@ for line in open(os.path.join(ROOT, "taki_converter", "__init__.py"), encoding="
 hidden = collect_submodules("taki_converter") + collect_submodules("uvicorn") + ["pdf2docx", "pdfplumber"]
 datas = [(os.path.join(ROOT, "taki_converter", "ui", "static"), os.path.join("taki_converter", "ui", "static"))]
 datas += collect_data_files("pdf2docx")
+# python-pptx / python-docx đọc template qua đường dẫn kiểu "pptx/oxml/../templates/notesMaster.xml" (BUG-1444):
+# - tự gom template, không dựa vào hook của pyinstaller-hooks-contrib (hook-pptx chỉ có từ bản 2024.4);
+# - gom thêm tệp .py ra đĩa ("pyz+py") để các thư mục pptx/oxml, docx/parts... tồn tại thật — nếu chỉ nằm trong
+#   PYZ thì Linux/macOS không mở được đường dẫn có ".." đi qua thư mục không có.
+datas += collect_data_files("pptx") + collect_data_files("docx")
+MODULE_MODES = {"pptx": "pyz+py", "docx": "pyz+py"}
 try:
     datas += collect_data_files("webview")
     hidden += collect_submodules("webview")
@@ -31,7 +37,8 @@ except Exception:  # pywebview là tùy chọn; không có thì app mở bằng 
     pass
 
 a = Analysis([os.path.join(ROOT, "taki_converter", "__main__.py")], pathex=[ROOT], datas=datas, hiddenimports=hidden,
-             excludes=["tkinter", "matplotlib", "pytest", "IPython"], noarchive=False)
+             excludes=["tkinter", "matplotlib", "pytest", "IPython"], noarchive=False,
+             module_collection_mode=MODULE_MODES)
 pyz = PYZ(a.pure)
 
 WIN = sys.platform == "win32"

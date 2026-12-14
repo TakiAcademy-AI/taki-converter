@@ -788,7 +788,13 @@ def create_app(start_workers: bool = True) -> FastAPI:
         """Tạo bộ dữ liệu MẪU trong thư mục dữ liệu ứng dụng — nút “Dùng tệp demo” (D03-empty)."""
         from ..demo import main as make_demo
         root = config.app_data_dir() / "demo"
-        make_demo(root)
+        try:
+            make_demo(root)
+        except Exception as e:  # noqa: BLE001  — báo lỗi rõ cho giao diện thay vì 500 trống (BUG-1444)
+            import logging
+            logging.getLogger("uvicorn.error").exception("Không tạo được bộ tệp demo")
+            shutil.rmtree(root, ignore_errors=True)  # không để lại bộ tệp mẫu tạo dở
+            raise ConvertError("E_DEMO", "Không tạo được bộ tệp demo", f"Chi tiết lỗi: {e}"[:300]) from e
         return {"root": str(root)}
 
     @app.get("/api/jobs/{jid}/reopen")

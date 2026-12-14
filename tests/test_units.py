@@ -72,3 +72,58 @@ def test_office_preview_concurrent_requests(samples):
         res = list(ex.map(lambda i: previews.thumb(src, page=i % 3 + 1, width=200), range(6)))
     assert all(r[:8] == b"\x89PNG\r\n\x1a\n" for r in res)
     assert not list((previews.app_data_dir() / "cache" / "preview").glob("w-*"))
+
+
+def _read_spec():
+    """Chạy packaging/taki-converter.spec với Analysis/EXE/... giả để đọc cấu hình đóng gói, không build thật."""
+    import os
+    import pathlib
+
+    pytest.importorskip("PyInstaller")
+    spec = pathlib.Path(__file__).resolve().parents[1] / "packaging" / "taki-converter.spec"
+    seen = {}
+
+    class Analysis:
+        def __init__(self, *a, **kw):
+            seen.update(kw)
+            self.pure = self.scripts = self.binaries = self.datas = []
+
+    stub = lambda *a, **kw: None  # noqa: E731
+    g = {"__file__": str(spec), "SPECPATH": str(spec.parent), "Analysis": Analysis, "PYZ": stub, "EXE": stub,
+         "COLLECT": stub, "BUNDLE": stub}
+    exec(compile(spec.read_text("utf-8"), str(spec), "exec"), g)
+    return seen, {(os.path.basename(src), dest.replace(os.sep, "/")) for src, dest in seen["datas"]}
+
+
+def test_spec_bundles_office_templates():
+    """BUG-1444: bản đóng gói thiếu template python-pptx nên “Dùng tệp demo” lỗi 500 khi tạo tệp PowerPoint.
+
+    python-pptx / python-docx mở template qua đường dẫn kiểu ``pptx/oxml/../templates/notesMaster.xml``: cần có
+    tệp template VÀ thư mục ``pptx/oxml`` thật trên đĩa (Linux/macOS không bỏ qua ``..`` của thư mục không tồn tại).
+    """
+    kw, datas = _read_spec()
+    for need in [("notesMaster.xml", "pptx/templates"), ("default.pptx", "pptx/templates"),
+                 ("default.docx", "docx/templates"), ("default-styles.xml", "docx/templates"),
+                 ("default-header.xml", "docx/templates")]:
+        assert need in datas, need
+    modes = kw.get("module_collection_mode") or {}
+    for pkg in ("pptx", "docx"):
+        assert "py" in modes.get(pkg, ""), f"{pkg}: cần gom cả tệp .py để thư mục gói có trên đĩa"
+
+
+def test_api_demo_error_is_readable(isolated_home, monkeypatch):
+    """BUG-1444: tạo tệp demo lỗi thì trả lỗi rõ (JSON có detail/hint) thay vì 500 “Internal Server Error”."""
+    from fastapi.testclient import TestClient
+
+    from taki_converter import demo
+    from taki_converter.server.app import TOKEN, create_app
+
+    def boom(p):
+        raise FileNotFoundError(2, "No such file or directory", "pptx/oxml/../templates/notesMaster.xml")
+    monkeypatch.setattr(demo, "pptx", boom)
+    c = TestClient(create_app(start_workers=False), raise_server_exceptions=False)
+    r = c.post("/api/demo", headers={"X-Taki-Token": TOKEN})
+    assert r.status_code == 422
+    body = r.json()
+    assert "demo" in body["detail"] and "notesMaster.xml" in body["hint"]
+    assert not (isolated_home / "demo").exists()  # không để lại bộ tệp mẫu tạo dở
