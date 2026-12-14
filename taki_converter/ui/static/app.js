@@ -164,6 +164,7 @@ async function addPaths(paths, extra = {}) {
   const have = new Set(state.files.map(f => f.path));
   let added = 0;
   for (const f of r.files) if (!have.has(f.path)) { state.files.push(f); added++; }
+  state.lastAddSkipped = r.files.length - added;   // tệp đã có trong lô: báo cho người dùng thay vì bỏ qua im lặng
   if (!state.sel && state.files.length) state.sel = state.files[0].path;
   if (!state.pipelines[0].length) suggestPipeline();
   // đếm trang scan cho PDF (phục vụ nhãn “7 trang scan”)
@@ -195,9 +196,9 @@ async function readDropped(e) {
 function bindDrop(el, after) {
   el.addEventListener("dragover", e => { e.preventDefault(); el.classList.add("over"); });
   el.addEventListener("dragleave", () => el.classList.remove("over"));
-  el.addEventListener("drop", async e => { e.preventDefault(); el.classList.remove("over"); const fs = await readDropped(e); if (fs.length) { const n = await uploadFiles(fs); toast(`Đã thêm ${n} tệp vào lô`); if (after) after(); } });
+  el.addEventListener("drop", async e => { e.preventDefault(); el.classList.remove("over"); const fs = await readDropped(e); if (fs.length) { const n = await uploadFiles(fs); toast(addedMsg(n)); if (after) after(); } });
 }
-async function addFilesFlow(after = "#/batch") { const p = await pickPaths({title: "Thêm tệp"}); if (!p) return; const n = await addPaths(p); toast(`Đã thêm ${n} tệp vào lô`); if (location.hash === after) render(); else location.hash = after; }
+async function addFilesFlow(after = "#/batch") { const p = await pickPaths({title: "Thêm tệp"}); if (!p) return; const n = await addPaths(p); toast(addedMsg(n)); if (location.hash === after) render(); else location.hash = after; }
 
 /* D07 · Mở PDF có mật khẩu (kèm trạng thái D07-incorrect) */
 async function askPassword(path) {
@@ -216,6 +217,18 @@ async function askPassword(path) {
   if (r === "remove") removeFile(path);
   return r === "ok";
 }
+/* Lô mới (BUG-1477): trước đây nút "Tạo lô" chỉ mở lại #/batch nên lô vừa chạy vẫn còn nguyên tệp + tên lô cũ. */
+function newBatch() {
+  Object.assign(state, {files: [], sel: null, pipelines: [[]], scope: "all", perFile: {}, perGroup: {}, presetId: null, combine: false,
+    batchName: "", page: 1, pageSel: new Set(), batchStarted: false});
+}
+async function startNewBatch() {
+  const n = state.files.length;
+  if (n && !state.batchStarted && !(await confirmBox("Tạo lô mới", `Lô hiện tại có ${n} tệp chưa chạy. Bỏ các tệp này để tạo lô mới?`, "Tạo lô mới"))) return false;
+  newBatch(); return true;
+}
+function clearFiles() { state.files = []; state.sel = null; state.perFile = {}; }
+const addedMsg = (n) => `Đã thêm ${n} tệp vào lô${state.lastAddSkipped ? ` · ${state.lastAddSkipped} tệp đã có trong lô nên bỏ qua` : ""}`;
 function removeFile(path) { state.files = state.files.filter(f => f.path !== path); delete state.perFile[path]; if (state.sel === path) state.sel = state.files[0] && state.files[0].path; }
 
 /* ------------------------------------------------------------------ khung trang */
@@ -231,7 +244,7 @@ function page({nav = "", crumb = []} = {}) {
       ${NAV.map(([h, items]) => `<h6>${h}</h6>${items.map(([k, i, l, href]) => `<a class="item" data-nav="${k}" href="${href}">${ic(i)}<span>${l}</span></a>`).join("")}`).join("")}
       <div class="dev"><span class="av">TK</span><div><b>Thiết bị này</b><small>Xử lý tài liệu offline</small></div></div></nav>
       <div class="page"><header class="top"><div class="crumb" id="crumb"></div><span class="sp"></span><span class="local" title="Mọi xử lý chạy trên máy, không gửi tệp ra ngoài">Xử lý trên máy</span>
-      <a class="btn pri" href="#/batch" style="height:40px">${ic("plus")}Tạo lô</a><a class="icon-btn plain" href="#/settings" aria-label="Cài đặt">${ic("gear")}</a></header>
+      <a class="btn pri" href="#/batch/new" style="height:40px">${ic("plus")}Tạo lô</a><a class="icon-btn plain" href="#/settings" aria-label="Cài đặt">${ic("gear")}</a></header>
       <main class="content" id="main" tabindex="-1"><div class="wrap" id="content"></div></main></div></div>`;
   }
   $$(".nav .item").forEach(a => a.classList.toggle("on", a.dataset.nav === nav));
@@ -318,6 +331,7 @@ async function startBatch({sample = false, extra = {}} = {}) {
   if (signed && !(await signedDialog())) return;
   const r = await guard(() => api("/jobs", {method: "POST", body: {files: runnableFiles(), config: cfg, passwords: state.passwords,
     name: sample ? `Chạy thử · ${batchName()}` : batchName(), preset_id: state.presetId, confirm_overwrite: confirmOverwrite}}));
+  if (r && !sample) state.batchStarted = true;   // lô đã chạy: "Tạo lô" sau đó mở lô trống không cần hỏi
   if (r) location.hash = "#/job/" + r.id;
 }
 /* D22-signed · xác nhận khi PDF có chữ ký số */
