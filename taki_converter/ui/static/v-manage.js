@@ -4,6 +4,7 @@
 const P_ICON = {"khoa-hoc": "layers", "ai-agent": "spark", "so-hoa": "ocr", "boc-bang": "grid", email: "target", "slide-content": "image"};
 function applyPreset(p) {
   state.presetId = p.id; state.pipelines = JSON.parse(JSON.stringify(p.data.pipelines)); state.combine = !!p.data.combine; state.scope = "all";
+  state.presetPipes = pipeOps(state.pipelines);   // đổi tuyến sau đó thì lô không còn tính là dùng preset (BUG-1471)
   state.output = {...state.output, ...(p.data.output || {})}; if (!state.output.dir) state.output.dir = state.status.settings.default_output_dir;
   state.errorPolicy = p.data.error_policy || "continue";
   toast(`Đã áp dụng preset “${p.name}”`);

@@ -44,6 +44,7 @@ def create_app(start_workers: bool = True) -> FastAPI:
         S.manager.start()
         S.watcher.start()
         days = config.load_settings().get("history_days") or 0
+        threading.Thread(target=S.manager.store.purge_unkept, daemon=True).start()   # lô chạy khi tắt lưu lịch sử
         if days:
             threading.Thread(target=S.manager.store.purge_history, args=(int(days),), daemon=True).start()
 
@@ -321,7 +322,7 @@ def create_app(start_workers: bool = True) -> FastAPI:
     def list_jobs(limit: int = 100, since: float | None = None, until: float | None = None, preset: str = "",
                   status: str = "", route: str = ""):
         jobs = S.manager.store.jobs(limit, {"since": since, "until": until, "preset": preset or None,
-                                            "status": status or None, "route": route or None})
+                                            "status": status or None, "route": route or None, "history": True})
         for j in jobs:
             j["counts"] = S.manager.store.counts(j["id"])
             j.pop("config", None)
@@ -368,7 +369,7 @@ def create_app(start_workers: bool = True) -> FastAPI:
     def history_csv(hide_paths: bool = False, since: float | None = None, until: float | None = None,
                     status: str = "", preset: str = ""):
         jobs = S.manager.store.jobs(1000, {"since": since, "until": until, "status": status or None,
-                                           "preset": preset or None})
+                                           "preset": preset or None, "history": True})
         return Response(report.history_csv(S.manager.store, jobs, hide_paths), media_type="text/csv; charset=utf-8",
                         headers={"Content-Disposition": 'attachment; filename="lich-su-taki-converter.csv"'})
 
