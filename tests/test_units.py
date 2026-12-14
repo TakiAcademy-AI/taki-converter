@@ -129,6 +129,15 @@ def test_api_demo_error_is_readable(isolated_home, monkeypatch):
     assert not (isolated_home / "demo").exists()  # không để lại bộ tệp mẫu tạo dở
 
 
+def test_workspace_grid_does_not_overflow_narrow_window():
+    """BUG-1473: lưới .ws phải khai cột minmax(0,1fr); cột ngầm 'auto' nở theo thanh công cụ → cửa sổ 768 px tràn ngang."""
+    import re
+    from pathlib import Path
+    css = (Path(__file__).resolve().parents[1] / "taki_converter" / "ui" / "static" / "app.css").read_text("utf-8")
+    rule = re.search(r"(?m)^\.ws\{([^}]*)\}", css)
+    assert rule and "grid-template-columns:minmax(0,1fr)" in rule.group(1)
+
+
 def test_split_by_bookmark_names_match_preview(tmp_path):
     """BUG-1472: mẫu mặc định của màn Tách ({index:02}_{name}.pdf) phải ra tên chương như xem trước, không phải tên tệp gốc."""
     import pymupdf

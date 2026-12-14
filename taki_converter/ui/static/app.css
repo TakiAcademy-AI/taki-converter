@@ -146,7 +146,9 @@ tbody tr.sel td{background:var(--brand-soft)}
 .hl-box{position:absolute;border:2px solid var(--brand);background:rgba(36,86,214,.1);pointer-events:none}
 
 /* ---------------- workspace (D09–D11, D14–D15, D18–D19, D21, D26–D27, D29) */
-.ws{display:grid;grid-template-rows:56px 44px minmax(0,1fr) 61px;height:100vh}
+.ws{display:grid;grid-template-rows:56px 44px minmax(0,1fr) 61px;height:100vh;grid-template-columns:minmax(0,1fr)}
+/* cột ngầm 'auto' nở theo bề rộng tối thiểu của thanh công cụ/chân trang → cửa sổ hẹp tràn ngang (BUG-1473); chữ dài co lại bằng dấu … */
+.ws-foot>b,.ws-foot>.pill{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ws-top{background:var(--surface);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px;padding:0 20px}
 .ws-top .brand{color:var(--text);padding:0;letter-spacing:.9px}.ws-top .crumb{margin-left:6px}
 .ws-bar{background:var(--bg);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px;padding:0 15px}
@@ -245,5 +247,6 @@ tbody tr.sel td{background:var(--brand-soft)}
 /* ---------------- tương thích kích thước */
 @media (max-width:1400px){.ws-main{grid-template-columns:200px minmax(0,1fr)}.ws-right{position:fixed;right:12px;top:110px;bottom:72px;width:314px;border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow-l);z-index:30;display:none}.ws-right.open{display:block}.drawer-only{display:inline-grid}.q{padding-left:13px}.q.sel{margin-left:0;padding-left:13px}}
 @media (max-width:1200px){.content{padding:28px 30px}.g3,.g4,.g5{grid-template-columns:repeat(2,minmax(0,1fr))}.hero{grid-template-columns:1fr}.welcome{grid-template-columns:1fr}.welcome .r{display:none}}
-@media (max-width:900px){.shell{grid-template-columns:64px minmax(0,1fr)}.nav h6,.nav .item span,.nav .dev div,.brand span{display:none}.nav a.item{justify-content:center;padding:0}.g2,.g-main{grid-template-columns:1fr}.ws-main{grid-template-columns:minmax(0,1fr)}.ws-left{display:none}.ws-left.open{display:flex;position:fixed;left:0;top:100px;bottom:61px;width:300px;z-index:31;box-shadow:var(--shadow-l)}.ph{flex-wrap:wrap}.ph .acts{margin-left:0}}
+@media (max-width:900px){.shell{grid-template-columns:64px minmax(0,1fr)}.ws-bar .ghost .lbl{display:none}.ws-bar{overflow-x:auto;scrollbar-width:thin}.nav h6,.nav .item span,.nav .dev div,.brand span{display:none}.nav a.item{justify-content:center;padding:0}.g2,.g-main{grid-template-columns:1fr}.ws-main{grid-template-columns:minmax(0,1fr)}.ws-left{display:none}.ws-left.open{display:flex;position:fixed;left:0;top:100px;bottom:61px;width:300px;z-index:31;box-shadow:var(--shadow-l)}.ph{flex-wrap:wrap}.ph .acts{margin-left:0}}
+@media (max-width:700px){.ws-bar .lbl,.ws-top .local{display:none}.ws-bar .btn{padding:0 10px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
