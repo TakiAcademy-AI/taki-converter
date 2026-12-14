@@ -222,6 +222,22 @@ def create_app(start_workers: bool = True) -> FastAPI:
         info = pdf_info(body["path"], body.get("password"))
         return {"ok": not info.get("needs_password") and info.get("ok", True), "pages": info.get("pages")}
 
+    @app.post("/api/export/save")
+    def export_save(body: dict = Body(...)):
+        """Ghi tệp xuất (báo cáo CSV, lịch sử, preset, nhật ký…) vào thư mục người dùng chọn và trả đường dẫn đã lưu.
+        Các nút xuất trước dựa vào tải xuống của trình duyệt (blob / điều hướng tới CSV); cửa sổ ứng dụng (pywebview,
+        WebKitGTK trên Linux) không hỏi nơi lưu cũng không báo gì nên các nút như không chạy (BUG-1469)."""
+        from ..core.naming import sanitize_component, unique_path
+        d = Path(str(body.get("dir") or "")).expanduser()
+        if not d.is_dir():
+            raise HTTPException(400, "Thư mục lưu không tồn tại — chọn thư mục khác")
+        if not _writable(str(d)):
+            raise HTTPException(400, "Không ghi được vào thư mục này — chọn thư mục khác")
+        name = sanitize_component(str(body.get("name") or "taki-converter.txt"))[0]
+        dst = unique_path(d / name)
+        dst.write_bytes(str(body.get("text") or "").encode("utf-8"))   # giữ nguyên xuống dòng (CSV dùng \r\n)
+        return {"path": str(dst), "name": dst.name, "dir": str(d)}
+
     @app.post("/api/open")
     def open_path(body: dict = Body(...)):
         ok = open_in_os(body["path"], reveal=body.get("reveal", False))
@@ -585,7 +601,7 @@ def create_app(start_workers: bool = True) -> FastAPI:
 
     @app.post("/api/taki/send")
     def taki_send(body: dict = Body(...)):
-        return integrations.send(body["app"], body.get("files", []))
+        return integrations.send(body["app"], body.get("files", []), body.get("dest_dir"))
 
     # ------------------------------------------------------------------ chẩn đoán
     @app.post("/api/cache/clear")

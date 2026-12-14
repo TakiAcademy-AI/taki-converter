@@ -43,8 +43,9 @@ def status() -> dict:
                 "inbox": s.get("knowledge_os_inbox") if k == "knowledge_os" else None} for k, v in APPS.items()}
 
 
-def _package(files: list[str], name: str) -> Path:
-    d = app_data_dir() / "outputs" / "goi-taki"
+def _package(files: list[str], name: str, dest_dir: str | None = None) -> Path:
+    # Trước đây luôn ghi vào thư mục dữ liệu ẩn của app → người dùng không tìm thấy gói (BUG-1469); nay ưu tiên nơi họ chọn
+    d = Path(dest_dir).expanduser() if dest_dir else app_data_dir() / "outputs" / "goi-taki"
     d.mkdir(parents=True, exist_ok=True)
     z = d / f"{name}_{_dt.datetime.now():%Y%m%d-%H%M%S}.zip"
     with zipfile.ZipFile(z, "w", zipfile.ZIP_DEFLATED) as zf:
@@ -59,7 +60,7 @@ def _package(files: list[str], name: str) -> Path:
     return z
 
 
-def send(key: str, files: list[str]) -> dict:
+def send(key: str, files: list[str], dest_dir: str | None = None) -> dict:
     if key not in APPS:
         raise ValueError("Ứng dụng TAKI không hợp lệ")
     app = APPS[key]
@@ -85,7 +86,8 @@ def send(key: str, files: list[str]) -> dict:
             return {"ok": True, "mode": "app", "message": f"Đã mở trong {app['label']}"}
         except OSError as e:
             return {"ok": False, "message": f"Không mở được {app['label']}: {e}"}
-    z = _package(files, key)
-    open_in_os(str(z), reveal=True)
+    z = _package(files, key, dest_dir)
+    opened = open_in_os(str(z), reveal=True)
     return {"ok": True, "mode": "package", "path": str(z),
-            "message": f"{app['label']} chưa cài — đã tạo gói thủ công và mở thư mục"}
+            "message": f"{app['label']} chưa cài — đã tạo gói thủ công {z.name} tại {z.parent}"
+                       + ("" if opened else " (không tự mở được thư mục trên máy này)")}

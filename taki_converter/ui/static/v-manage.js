@@ -51,13 +51,14 @@ async function presetEdit(id) {
     <div class="card"><h2>Kiểm tra khi nhập</h2>${missing.length ? alertBox(`Máy này thiếu thành phần cho ${missing.length} bước. Vẫn có thể lưu preset và cài bổ sung sau.`, "warn") : alertBox("Mọi bước đều chạy được trên máy này.", "ok")}
       ${(check.steps || []).map(s => `<div class="li"><span class="ico">${ic(STEP_ICON(s.op))}</span><div class="t"><b>Bước ${s.step}${d.pipelines.length > 1 ? ` · đầu ra ${s.pipeline + 1}` : ""}: ${esc(s.label || s.op)}</b><small>${esc(s.hint || (s.status === "unverified" ? "Chưa xác minh trên hệ này" : "Sẵn sàng trên máy này"))}</small></div>${pill(STATUS[s.status] ? (s.status === "needs_component" ? "Thiếu thành phần" : STATUS[s.status][0]) : s.status, s.status === "ready" ? "ok" : s.status === "unverified" ? "info" : "warn")}</div>`).join("")}
       ${(check.problems || []).map(x => alertBox(esc(x.message), "warn")).join("")}
-      <div class="row" style="margin:14px 0"><label class="btn">${ic("up")}Nhập preset<input type="file" accept=".json" hidden id="pe-imp"></label>${p ? `<a class="btn" href="${url(`/presets/${p.id}/export`)}">${ic("down")}Xuất preset</a>` : ""}</div>
+      <div class="row" style="margin:14px 0"><label class="btn">${ic("up")}Nhập preset<input type="file" accept=".json" hidden id="pe-imp"></label>${p ? `<button class="btn" id="pe-exp">${ic("down")}Xuất preset</button>` : ""}</div>
       <button class="btn pri block" id="pe-chain">${ic("arrow")}Mở chuỗi xử lý</button></div></div>`;
   const collect = () => ({...d, ...readForm(c), id: isNew ? undefined : p.id, scrub_private: $("#pe-scrub").checked});
   const save = async () => { const v = collect(); delete v.schema; const r = await guard(() => api("/presets", {method: "POST", body: v})); if (r) { toast("Đã lưu preset"); return r; } };
   $("#pe-save").onclick = async () => { const r = await save(); if (r) location.hash = "#/presets/edit/" + r.id; };
   $("#pe-chain").onclick = async () => { const r = isNew ? await save() : p; if (r) { state.chainDraft = null; location.hash = "#/presets/chain/" + r.id; } };
   $("#pe-imp").onchange = async (e) => { const f = e.target.files[0]; if (!f) return; const r = await guard(async () => api("/presets/import", {method: "POST", body: JSON.parse(await f.text())})); if (r) location.hash = "#/presets/edit/" + r.preset.id; };
+  if ($("#pe-exp")) $("#pe-exp").onclick = () => exportFromApi(`taki-preset-${(p.name || p.id).replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "")}.json`, `/presets/${p.id}/export`);
   if (p) {
     $("#pe-dup").onclick = async () => { const r = await api(`/presets/${p.id}/duplicate`, {method: "POST"}); location.hash = "#/presets/edit/" + r.id; };
     $("#pe-ver").onclick = async () => { const v = await api(`/presets/${p.id}/versions`);
@@ -189,9 +190,14 @@ SETTINGS_PAGES.taki = async () => {
     `<div class="grid g3" style="margin-bottom:16px">${cards.map(([k, t, i, d, b, bi, files]) => { const a = st[k]; const p = a.installed ? ["Đã phát hiện", "ok"] : k === "knowledge_os" ? ["Có thể xuất gói", "info"] : ["Chưa cài", "warn"];
       return `<div class="card"><h2>${t}</h2><span class="ico" style="margin-bottom:12px">${ic(i)}</span><p class="muted" style="margin:0 0 6px;font-size:14.5px">${d}</p>${pill(p[0], p[1])}<div style="margin-top:14px"><button class="btn" data-send="${k}" ${files.length ? "" : "disabled"} title="${files.length} tệp phù hợp">${ic(bi)}${b}</button></div></div>`; }).join("")}</div>
     <details class="card"><summary class="b" style="cursor:pointer">Đường dẫn ứng dụng TAKI</summary><div style="margin-top:14px">${fPath("office_viet", "TAKI Office Việt", s.taki_apps.office_viet, false)}${fPath("image_batch", "TAKI Image Batch", s.taki_apps.image_batch, false)}${fPath("knowledge_os_inbox", "Hộp thư TAKI Knowledge OS (thư mục nhận Markdown)", s.taki_apps.knowledge_os_inbox)}
-      <p class="small muted">Khi ứng dụng đích chưa cài, TAKI CONVERTER tạo gói .zip thủ công và mở thư mục.</p></div></details>`;
+      <p class="small muted">Khi ứng dụng đích chưa cài, TAKI CONVERTER hỏi nơi lưu rồi tạo gói .zip thủ công ở đó.</p></div></details>`;
   bindPaths(c, async (k, v) => { await api("/settings", {method: "PUT", body: {taki_apps: {...s.taki_apps, [k]: v}}}); s.taki_apps[k] = v; toast("Đã lưu đường dẫn"); });
-  $$("[data-send]", c).forEach(b => b.onclick = async () => { const card = cards.find(x => x[0] === b.dataset.send); const r = await guard(() => api("/taki/send", {method: "POST", body: {app: b.dataset.send, files: card[6]}})); if (r) toast(r.message, !r.ok); });
+  $$("[data-send]", c).forEach(b => b.onclick = async () => { const k = b.dataset.send, card = cards.find(x => x[0] === k), a = st[k];
+    // Ứng dụng đích chưa cài (và Knowledge OS chưa đặt hộp thư) → tạo gói .zip: hỏi nơi lưu trước (BUG-1469)
+    let dest_dir; if (!a.installed && !(k === "knowledge_os" && a.inbox)) {
+      dest_dir = await pickOne({files: false, title: "Chọn thư mục lưu gói", start: localStorage.getItem("taki.exportdir") || (state.output && state.output.dir) || ""}); if (!dest_dir) return;
+      localStorage.setItem("taki.exportdir", dest_dir); }
+    const r = await guard(() => api("/taki/send", {method: "POST", body: {app: k, files: card[6], dest_dir}})); if (r) toast(r.message, !r.ok, 8000); });
 };
 
 /* D56 · Chẩn đoán ứng dụng */

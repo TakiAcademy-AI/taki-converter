@@ -68,7 +68,7 @@ async function results(j) {
           : r.o && ["pdf", "png", "jpg", "docx", "xlsx", "pptx"].includes(r.o.format) ? `<a class="b" style="color:var(--text)" href="#/job/${j.id}/compare/${r.t.id}">${ic("ext")} Xem</a>` : r.o ? `<a class="b" href="#" style="color:var(--text)" data-open="${esc(r.o.path)}">${ic("ext")} Mở</a>` : "";
         return `<tr><td class="b" title="${esc(r.o ? r.o.path : r.t.inputs.join(", "))}">${esc(r.name)}</td><td>${esc(routeShort(r.t))}</td><td>${r.size ? fmtSize(r.size) : "—"}</td><td>${statusPill(r.status)}</td><td>${act}</td></tr>`; }).join("")}</tbody></table></div>`;
     $$("[data-f]", c).forEach(b => b.onclick = () => { filter = state.resFilter = b.dataset.f; draw(); });
-    $("#rs-csv").onclick = () => { location.href = url(`/jobs/${j.id}/report.csv`, {hide_paths: $("#rs-hide").checked ? 1 : ""}); };
+    $("#rs-csv").onclick = () => exportFromApi(`bao-cao-${j.id}.csv`, `/jobs/${j.id}/report.csv?` + qs({hide_paths: $("#rs-hide").checked ? 1 : ""}));
     const op = $("#rs-open"); if (op) op.onclick = () => guard(() => api("/open", {method: "POST", body: {path: out.o.path, reveal: true}})).then(r => r && !r.ok && toast(r.message, true));
     const rt = $("#rs-retry"); if (rt) rt.onclick = async () => { const r = await api(`/jobs/${j.id}/retry`, {method: "POST", body: {}}); toast(`Chạy lại ${r.retried} tác vụ`); render(); };
     const rsm = $("#rs-resume"); if (rsm) rsm.onclick = async (e) => { e.preventDefault(); await api(`/jobs/${j.id}/resume`, {method: "POST", body: {}}); render(); };
@@ -150,7 +150,7 @@ route("history", async () => {
           <td><a href="#" class="b" style="color:var(--text)" data-re="${j.id}">${ic("ext")} Mở lại</a></td></tr>`; }).join("")}</tbody></table></div>` : `<div class="card empty"><span class="ico">${ic("clock")}</span><h3>Chưa có lô phù hợp</h3><p>Các lô đã chạy trên máy sẽ hiện ở đây.</p></div>`}`;
     $("#hs-q").onchange = (e) => { f.q = e.target.value; draw(); };
     $$("[data-f]", c).forEach(s => s.onchange = () => { f[s.dataset.f] = s.value; draw(); });
-    $("#hs-exp").onclick = () => { location.href = url("/history.csv", {since, status: f.status, preset: f.preset}); };
+    $("#hs-exp").onclick = () => exportFromApi("lich-su-taki-converter.csv", "/history.csv?" + qs({since, status: f.status, preset: f.preset}));
     $$("[data-re]", c).forEach(a => a.onclick = async (e) => { e.preventDefault(); const r = await guard(() => api(`/jobs/${a.dataset.re}/reopen`)); if (!r) return;
       if (!r.files.length) return toast("Tệp nguồn của lô này không còn trên máy", true);
       state.files = []; state.perFile = r.config.per_file || {}; state.perGroup = r.config.per_group || {}; await addPaths(r.files);
