@@ -127,3 +127,38 @@ def test_api_demo_error_is_readable(isolated_home, monkeypatch):
     body = r.json()
     assert "demo" in body["detail"] and "notesMaster.xml" in body["hint"]
     assert not (isolated_home / "demo").exists()  # không để lại bộ tệp mẫu tạo dở
+
+
+def _encode_cp1258(text: str) -> bytes:
+    """Mã hoá như Windows: chữ không có sẵn trong cp1258 → chữ gốc có sẵn + dấu thanh kết hợp (vd ễ = ê + 0xDE)."""
+    import unicodedata
+    out = b""
+    for ch in text:
+        try:
+            out += ch.encode("cp1258")
+        except UnicodeEncodeError:
+            d = unicodedata.normalize("NFD", ch)
+            out += unicodedata.normalize("NFC", d[:-1]).encode("cp1258") + d[-1].encode("cp1258")
+    return out
+
+
+def test_cp1258_csv_to_xlsx_is_nfc(tmp_path):
+    """BUG-1479: CSV Windows-1258 → XLSX phải ra chữ dựng sẵn (NFC), tìm/lọc theo tên gõ bình thường khớp được."""
+    import unicodedata
+
+    import openpyxl
+
+    from conftest import run_op
+    from taki_converter.core.formats import read_text_any
+    name = "Nguyễn Văn Thử"
+    src = tmp_path / "Khách hàng Windows-1258.csv"
+    src.write_bytes(_encode_cp1258(f"Mã;Họ tên;Địa chỉ\n001;{name};Hồ Chí Minh\n"))
+    text, enc = read_text_any(src)
+    assert enc in ("cp1258", "windows-1258") and unicodedata.is_normalized("NFC", text) and name in text
+    text, _ = read_text_any(src, "cp1258")
+    assert unicodedata.is_normalized("NFC", text)
+    r = run_op("data.to_xlsx", [src], tmp_path / "o")
+    ws = openpyxl.load_workbook(r["outputs"][0]["path"]).worksheets[0]
+    values = [c.value for row in ws.iter_rows() for c in row if isinstance(c.value, str)]
+    assert name in values and "Hồ Chí Minh" in values
+    assert all(unicodedata.is_normalized("NFC", v) for v in values)
