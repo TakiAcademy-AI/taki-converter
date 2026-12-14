@@ -127,3 +127,20 @@ def test_api_demo_error_is_readable(isolated_home, monkeypatch):
     body = r.json()
     assert "demo" in body["detail"] and "notesMaster.xml" in body["hint"]
     assert not (isolated_home / "demo").exists()  # không để lại bộ tệp mẫu tạo dở
+
+
+def test_organize_compose_exports_dragged_order(tmp_path):
+    """BUG-1467: thứ tự trang sau khi kéo thả (gửi dạng thao tác compose) phải đúng trong PDF xuất ra."""
+    import pymupdf
+
+    from conftest import run_op
+    src = tmp_path / "Phụ lục 3 trang.pdf"
+    d = pymupdf.open()
+    for i in range(3):
+        d.new_page().insert_text((72, 72), f"TRANG {i + 1}")
+    d.save(src)
+    d.close()
+    r = run_op("pdf.organize", [src], tmp_path / "o",
+               {"operations": [{"op": "compose", "pages": [{"src": 3, "rot": 0}, {"src": 1, "rot": 0}, {"src": 2, "rot": 0}]}]})
+    with pymupdf.open(r["outputs"][0]["path"]) as out:
+        assert [p.get_text().strip() for p in out] == ["TRANG 3", "TRANG 1", "TRANG 2"]
