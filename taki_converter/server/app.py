@@ -11,13 +11,20 @@ import time
 import uuid
 from pathlib import Path
 
+
+def design_gallery_enabled() -> bool:
+    """Màn "Thiết kế màn hình" (bộ ảnh D01–D56 nội bộ) chỉ cho dev: chạy từ mã nguồn với TAKI_CONVERTER_DEV=1 (BUG-1475)."""
+    import os
+    return os.environ.get("TAKI_CONVERTER_DEV", "").lower() in ("1", "true", "yes") and \
+        (Path(__file__).resolve().parents[1] / "ui" / "static" / "designs" / "manifest.json").is_file()
+
 from fastapi import Body, FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 
 from .. import APP_NAME, __version__
 from ..converters.base import ConvertError, Ctx
 from ..core import capability, config, engines, integrations, presets, report
-from ..core.formats import FORMAT_LABEL, inspect_file, sniff
+from ..core.formats import FORMAT_LABEL, apply_input_limits, inspect_file, sniff
 from ..core.fsutil import fingerprint, open_in_os, scan_inputs
 from ..core.jobs import JobManager, plan
 from ..core.watch import Watcher, ensure_out_dir_safe
@@ -115,7 +122,7 @@ def create_app(start_workers: bool = True) -> FastAPI:
                 "engines": eng, "checks": checks, "offline": True, "ocr_languages": langs,
                 "capability_summary": {s: sum(1 for c in caps if c["status"] == s)
                                        for s in ("ready", "needs_component", "unverified", "unavailable")},
-                "formats": FORMAT_LABEL, "token_ok": True}
+                "formats": FORMAT_LABEL, "token_ok": True, "design_gallery": design_gallery_enabled()}
 
     @app.get("/api/capabilities")
     def caps():
@@ -196,10 +203,11 @@ def create_app(start_workers: bool = True) -> FastAPI:
         pw = body.get("passwords") or {}
         roots = {f["path"]: f for f in (body.get("files") or [])}
         files = sc["files"]
+        settings = config.load_settings()
         for f in files:
             if f["path"] in roots:
                 f.update(root=roots[f["path"]].get("root", f["root"]), rel=roots[f["path"]].get("rel", f["rel"]))
-            info = inspect_file(f["path"], pw.get(f["path"]))
+            info = apply_input_limits(inspect_file(f["path"], pw.get(f["path"])), settings)
             f.update(info)
             f["routes"] = [c["id"] for c in capability.routes_for(info.get("format") or "")]
         # trùng nội dung

@@ -78,7 +78,7 @@ async function ocrReview(sid) {
   if (s0.status === "error") { c.innerHTML = ph("Soát và sửa OCR", "") + alertBox(`${esc(s0.error)}${s0.hint ? " — " + esc(s0.hint) : ""}`, "err") + `<a class="btn" href="#/ocr">${ic("chevl")}Quay lại</a>`; return; }
   const s = s0.session; const pages = Object.values(s.pages).filter(p => !p.skipped).sort((a, b) => a.page - b.page);
   if (!pages.length) { c.innerHTML = ph("Soát và sửa OCR", esc(base(s.source))) + alertBox("Các trang đã chọn đều có lớp chữ sẵn — không cần OCR.", "ok"); return; }
-  let cur = state.ocrPage && s.pages[state.ocrPage] && !s.pages[state.ocrPage].skipped ? +state.ocrPage : pages[0].page; let onlyLow = false, active = null, saved = false;
+  let cur = state.ocrPage && s.pages[state.ocrPage] && !s.pages[state.ocrPage].skipped ? +state.ocrPage : pages[0].page; let onlyLow = false, active = null, saved = false;   // saved: giờ lưu hiệu đính gần nhất của trang đang xem
   const low = (l) => l.conf < 70 || l.flagged;
   const draw = () => {
     const pg = s.pages[cur]; const W = pg.width, H = pg.height; const lows = pg.lines.filter(low);
@@ -90,7 +90,7 @@ async function ocrReview(sid) {
       <div class="card"><h2>Văn bản OCR · Trang ${cur}</h2><div class="row" style="margin-bottom:14px">${lows.length ? pill(`Cần soát ${lows.length} vùng`, "warn") : pill("Không có vùng cần soát", "ok")}<button class="btn" id="rv-next" ${lows.length ? "" : "disabled"}>${ic("chevr")}Vùng tiếp theo</button>
           <label class="chk" style="margin:0 0 0 auto"><input type="checkbox" id="rv-low" ${onlyLow ? "checked" : ""}> Chỉ vùng cần soát</label></div>
         <div class="ocr-edit" id="rv-text">${list.map(l => `<div class="oline ${low(l) ? "low" : ""} ${l.corrected != null ? "edited" : ""} ${l.id === active ? "hl" : ""}" data-l="${l.id}"><span class="cf" title="Độ tin cậy">${Math.round(l.conf)}</span><input value="${esc(l.corrected ?? l.text)}" data-orig="${esc(l.text)}" aria-label="Dòng OCR"></div>`).join("") || `<p class="muted">Không nhận được chữ trên trang này.</p>`}</div>
-        ${saved ? alertBox("Đã cập nhật chữ ở vùng đang chọn.", "ok") : ""}
+        ${saved ? alertBox(`Đã lưu hiệu đính trang ${cur} lúc ${saved}. Bản xuất PDF/TXT sẽ dùng chữ đã sửa.`, "ok") : ""}
         <div class="row"><button class="btn lg" id="rv-prev">${ic("chevl")}Soát trang trước</button><button class="btn pri" id="rv-save">${ic("check")}Lưu hiệu đính</button></div></div></div>`;
     const focusLine = (id, scroll) => { active = id; $$(".hl", c).forEach(x => x.classList.remove("hl")); $$(`[data-l="${id}"]`, c).forEach(x => { x.classList.add("hl"); if (scroll && x.classList.contains("oline")) x.scrollIntoView({block: "center"}); }); };
     $$("#rv-text .oline", c).forEach(el => { const i = $("input", el); i.onfocus = () => focusLine(el.dataset.l); i.onchange = async () => { await api(`/ocr/session/${sid}/line`, {method: "POST", body: {page: cur, line_id: el.dataset.l, text: i.value}});
@@ -100,9 +100,15 @@ async function ocrReview(sid) {
     $("#rv-low").onchange = (e) => { onlyLow = e.target.checked; draw(); };
     $("#rv-next").onclick = () => { const ids = lows.map(l => l.id); const i = ids.indexOf(active); const nx = ids[(i + 1) % ids.length]; focusLine(nx, true); const inp = $(`#rv-text [data-l="${nx}"] input`, c); if (inp) inp.focus(); };
     $("#rv-prev").onclick = () => { const i = pages.findIndex(p => p.page === cur); if (i > 0) { cur = pages[i - 1].page; state.ocrPage = cur; saved = false; draw(); } else toast("Đây là trang đầu"); };
-    $("#rv-save").onclick = async () => { for (const el of $$("#rv-text .oline", c)) { const i = $("input", el); const l = pg.lines.find(x => x.id === el.dataset.l); const v = i.value === l.text ? null : i.value;
+    // BUG-1476: trước đây chỉ bật một khung "Đã cập nhật chữ ở vùng đang chọn" — đã hiện từ lần lưu trước thì bấm lại không đổi gì,
+    // chữ cũng không nói "đã lưu", lỗi API thì im lặng → người dùng tưởng không lưu. Giờ: khóa nút khi đang lưu, toast + giờ lưu, lỗi báo qua guard.
+    $("#rv-save").onclick = async () => { const btn = $("#rv-save"); btn.disabled = true;
+      const ok = await guard(async () => { for (const el of $$("#rv-text .oline", c)) { const i = $("input", el); const l = pg.lines.find(x => x.id === el.dataset.l); const v = i.value === l.text ? null : i.value;
         if (v !== l.corrected || (v === null && l.corrected !== null)) { await api(`/ocr/session/${sid}/line`, {method: "POST", body: {page: cur, line_id: l.id, text: i.value, flagged: false}}); l.corrected = v; } l.flagged = false; }
-      saved = true; draw(); };
+        return true; });
+      btn.disabled = false; if (!ok) return;
+      const n = pg.lines.filter(l => l.corrected != null).length;
+      saved = new Date().toLocaleTimeString("vi-VN"); draw(); toast(`Đã lưu hiệu đính trang ${cur}${n ? ` · ${n} dòng đã sửa` : ""}`); };
     $("#rv-rerun").onclick = async () => { toast("Đang nhận diện lại trang…"); const r = await guard(() => api(`/ocr/session/${sid}/rerun`, {method: "POST", body: {page: cur, password: state.ocrPw}})); if (r) { s.pages[cur] = r; draw(); } };
     const box = $("#rv-img"); let st = null, sel = null, rect = null;
     box.onmousedown = (e) => { if (e.target.classList.contains("obox")) return; const r = box.getBoundingClientRect(); st = [e.clientX - r.left, e.clientY - r.top]; sel && sel.remove(); sel = document.createElement("div"); sel.className = "osel"; box.append(sel); e.preventDefault(); };

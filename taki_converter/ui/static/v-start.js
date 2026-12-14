@@ -72,11 +72,13 @@ route("home", async () => {
 });
 
 /* D04 · Thêm tệp vào lô */
-route("batch", async () => {
+route("batch", async (sub) => {
+  // #/batch/new = nút "Tạo lô": mở lô trống (BUG-1477); lô chưa chạy thì hỏi trước khi bỏ tệp
+  if (sub === "new") { await startNewBatch(); history.replaceState(null, "", "#/batch"); return render(); }
   const c = page({nav: "batch", crumb: ["Thêm tệp vào lô"]});
   const fs = state.files;
   c.innerHTML = ph("Thêm tệp vào lô", esc(batchName()), `<button class="btn pri" id="b-next" ${fs.length ? "" : "disabled"}>${ic("arrow")}Tiếp tục</button>`) +
-    `<div class="grid g-main" style="align-items:start"><div class="card" style="padding-bottom:10px"><h2>${fs.length} tệp đã chọn</h2>
+    `<div class="grid g-main" style="align-items:start"><div class="card" style="padding-bottom:10px"><div class="row" style="justify-content:space-between;align-items:center"><h2>${fs.length} tệp đã chọn</h2>${fs.length > 1 ? `<button class="btn ghost" id="b-clear">${ic("x")}Bỏ hết</button>` : ""}</div>
     ${fs.length ? fs.map(f => `<div class="li ${f.path === state.sel ? "sel" : ""} click" data-p="${esc(f.path)}">${ft(f.format)}<div class="t"><b>${esc(f.name)}</b><small>${esc(unitText(f))}</small></div>${f.path === state.sel ? `<span class="pill info plain" style="background:none">● Đã chọn</span>` : ""}<button class="icon-btn plain" data-rm="${esc(f.path)}" aria-label="Bỏ khỏi lô">${ic("x")}</button></div>`).join("")
       : `<div class="empty" style="padding:30px"><p>Chưa có tệp. Kéo tệp vào ô bên phải hoặc chọn từ máy.</p></div>`}</div>
     <div class="stack"><div class="drop-light" id="b-drop"><span class="ico">${ic("up")}</span><h3>Thêm tài liệu</h3><p class="muted" style="margin:0 0 12px">Kéo tệp PDF, Office hoặc ảnh vào lô.</p>
@@ -90,6 +92,7 @@ route("batch", async () => {
   $("#b-next").onclick = () => location.hash = "#/inputs";
   $$("[data-p]").forEach(x => x.onclick = (e) => { if (e.target.closest("[data-rm]")) return; state.sel = x.dataset.p; render(); });
   $$("[data-rm]").forEach(x => x.onclick = () => { removeFile(x.dataset.rm); render(); });
+  if ($("#b-clear")) $("#b-clear").onclick = async () => { if (await confirmBox("Bỏ hết tệp", `Bỏ cả ${fs.length} tệp khỏi lô? Tệp trên máy không bị xóa.`, "Bỏ hết", true)) { clearFiles(); render(); } };
 });
 
 /* D05 · Quét thư mục (và D05-scanning) */
@@ -142,7 +145,8 @@ function buildTree(rels, rootName) {
 route("inputs", async () => {
   const c = page({nav: "batch", crumb: ["Kiểm tra đầu vào"]});
   const R = {ok: ["Sẵn sàng", "ok"], needs_password: ["Cần mật khẩu", "warn"], mismatch: ["Sai phần mở rộng", "warn"], corrupt: ["Tệp hỏng", "err"], dup: ["Trùng một tệp", "warn"],
-    unsupported: ["Không hỗ trợ", "err"], no_permission: ["Thiếu quyền đọc", "err"], not_ready: ["Chưa sẵn sàng", "warn"], missing: ["Không thấy tệp", "err"]};
+    unsupported: ["Không hỗ trợ", "err"], no_permission: ["Thiếu quyền đọc", "err"], not_ready: ["Chưa sẵn sàng", "warn"], missing: ["Không thấy tệp", "err"],
+    too_large: ["Vượt giới hạn", "err"]};
   const draw = () => {
     c.innerHTML = ph("Kiểm tra đầu vào", "Tệp hợp lệ có thể tiếp tục khi tệp khác cần xử lý.", `<button class="btn lg" id="in-add">${ic("plus")}Thêm tệp</button><button class="btn pri" id="in-ws" ${state.files.length ? "" : "disabled"}>${ic("arrow")}Mở workspace</button>`) +
       (state.files.length ? `<div class="tbl"><table><thead><tr><th style="width:36%">Tệp nguồn</th><th>Loại thực</th><th>Kết quả kiểm</th><th>Hành động</th></tr></thead><tbody>${state.files.map(f => {
@@ -152,9 +156,10 @@ route("inputs", async () => {
         const act = s === "needs_password" ? `<button class="btn" data-pw="${esc(f.path)}">${ic("target")}Nhập mật khẩu</button>`
           : s === "mismatch" ? `<button class="btn" data-type="${esc(f.path)}">${ic("gear")}Chọn lại loại</button>`
           : s === "dup" ? `<button class="btn" data-rm="${esc(f.path)}">${ic("x")}Bỏ bản sao</button>`
+          : s === "too_large" ? `<button class="btn" data-rm="${esc(f.path)}">${ic("erase")}Bỏ khỏi lô</button><a class="btn ghost" href="#/settings">${ic("gear")}Đổi giới hạn</a>`
           : ["corrupt", "unsupported", "missing", "no_permission", "not_ready"].includes(s) ? `<button class="btn" data-rm="${esc(f.path)}">${ic("erase")}Bỏ khỏi lô</button>`
           : f.scanPages ? `<a class="btn ghost" href="#/ocr/pages/${encodeURIComponent(f.path)}">${ic("ext")}Kiểm trang</a>` : `<button class="btn ghost" data-view="${esc(f.path)}">${ic("ext")}Xem trước</button>`;
-        return `<tr><td class="b" title="${esc(f.path)}">${esc(f.rel || f.name)}</td><td>${esc(real)}</td><td>${pill(t, k)}</td><td>${act}</td></tr>`; }).join("")}</tbody></table></div>`
+        return `<tr><td class="b" title="${esc(f.path)}">${esc(f.rel || f.name)}</td><td>${esc(real)}</td><td>${pill(t, k)}${s === "too_large" && f.issues && f.issues.length ? `<div class="small muted" style="margin-top:4px">${esc(f.issues[f.issues.length - 1])}</div>` : ""}</td><td>${act}</td></tr>`; }).join("")}</tbody></table></div>`
       : `<div class="card empty"><span class="ico">${ic("up")}</span><h3>Chưa có tệp trong lô</h3><p>Thêm tệp hoặc quét thư mục để bắt đầu.</p><a class="btn soft" href="#/batch">${ic("plus")}Thêm tệp</a></div>`);
     $("#in-add").onclick = () => addFilesFlow("#/inputs");
     $("#in-ws").onclick = () => location.hash = "#/workspace";

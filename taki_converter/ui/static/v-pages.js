@@ -119,7 +119,8 @@ PDF_TOOLS.split = async () => {
     else if (s.mode === "every") for (let i = 1, k = 1; i <= n; i += +s.every || 1, k++) out.push({name: s.tpl.replace(/\{index(?::0?(\d+))?\}/, (_, d) => String(k).padStart(+(d || 1), "0")).replace(/\{(name|title)\}/g, stem(f.name)), a: i, b: Math.min(n, i + (+s.every || 1) - 1), src: `Mỗi ${s.every} trang`});
     else if (s.mode === "odd_even") out.push({name: stem(f.name) + "_trang-le.pdf", a: 1, b: n, src: "Trang lẻ"}, {name: stem(f.name) + "_trang-chan.pdf", a: 2, b: n, src: "Trang chẵn"});
     else String(s.ranges).split(/[;\n]/).filter(x => x.trim()).forEach((r, i) => { const [a, b] = r.split("-").map(x => parseInt(x)); out.push({name: s.tpl.replace(/\{index(?::0?(\d+))?\}/, (_, d) => String(i + 1).padStart(+(d || 1), "0")).replace(/\{(name|title)\}/g, stem(f.name)), a: a || 1, b: b || a || n, src: "Khoảng trang"}); });
-    return out.map(o => ({...o, name: o.name.endsWith(".pdf") ? o.name : o.name + ".pdf"})); };
+    // ký tự cấm trong tên tệp được server thay bằng _ (core/naming.py FORBIDDEN) — xem trước thay giống để tên khớp tệp ra
+    return out.map(o => { const nm = o.name.replace(/\.pdf$/i, "").replace(/[<>:"/\\|?*\x00-\x1f]/g, "_"); return {...o, name: nm + ".pdf"}; }); };
   const nums = ["Không", "Một", "Hai", "Ba", "Bốn", "Năm", "Sáu", "Bảy", "Tám", "Chín", "Mười"];
   const draw = () => { const p = plan();
     c.innerHTML = ph("Tách hoặc trích trang", fileSub(f), `<button class="btn pri" id="sp-go" ${p.length ? "" : "disabled"}>${ic("arrow")}Tách PDF</button>`) + `<div class="grid g2" style="align-items:start">
