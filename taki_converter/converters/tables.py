@@ -156,8 +156,10 @@ def refresh(g: dict) -> dict:
             text[r][c] = v
     g["cells"] = text
     g["conf"] = conf
-    from .sheets import infer_column_types
-    types = infer_column_types(text, "vi", True)
+    from .sheets import header_row_count, infer_column_types
+    # tiêu đề có thể nhiều dòng (ô gộp "Quý III" trên "Số đơn / Doanh thu"): coi dòng 2 là dữ liệu thì cột số thành Text (BUG-1478)
+    g["header_rows"] = header_row_count(text, g.get("merges"))
+    types = infer_column_types(text, "vi", header_rows=g["header_rows"])
     types = [g.get("col_types", {}).get(str(i), t) for i, t in enumerate(types)]
     g["types"] = types
     flags = []
@@ -195,12 +197,13 @@ def export(grids: list[dict], out_dir: Path, target: str, ctx: Ctx, stem: str) -
         name = re.sub(r"[\[\]:*?/\\]", "_", name)
         ws = wb.create_sheet(name)
         types = g.get("types") or []
+        hdr = g.get("header_rows") or 1
         for r, row in enumerate(g["cells"]):
             for c, v in enumerate(row):
                 if v in (None, ""):
                     continue
                 cell = ws.cell(row=r + 1, column=c + 1)
-                t = types[c] if c < len(types) and r > 0 else "text"
+                t = types[c] if c < len(types) and r >= hdr else "text"
                 if t == "number":
                     pv = parse_number(v, "vi")
                     cell.value = pv
