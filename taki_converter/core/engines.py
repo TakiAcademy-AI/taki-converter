@@ -59,6 +59,12 @@ def gs_path() -> str | None:
     return _which(_GS_NAMES[platform_key()], None, "TAKI_GS")
 
 
+def verapdf_path() -> str | None:
+    """Chỉ tìm veraPDF. Dùng trong worker thay cho detect_engines(): hàm đó import pdf2docx → OpenCV + numpy/OpenBLAS để đọc
+    phiên bản, đủ làm worker (có giới hạn bộ nhớ) chết không để lại lỗi — "Worker lỗi:" trống khi tạo PDF/A (BUG-1468)."""
+    return _which(["verapdf"], None, "TAKI_VERAPDF")
+
+
 def tessdata_dirs() -> list[Path]:
     dirs = [app_data_dir() / "ocr-packs"]
     if os.environ.get("TESSDATA_PREFIX"):
@@ -147,7 +153,7 @@ def detect_engines() -> dict:
     q = shutil.which("qpdf")
     add("qpdf", "qpdf", q, (_run([q, "--version"]).split("\n")[0] if q else None),
         "Kiểm cấu trúc PDF", ["pdf-check"])
-    vp = _which(["verapdf"], None, "TAKI_VERAPDF")
+    vp = verapdf_path()
     add("verapdf", "veraPDF", vp, ("có" if vp else None), "Xác thực PDF/A độc lập", ["pdfa-validate"])
     for key, mod, label, purpose in (
         ("pymupdf", "pymupdf", "PyMuPDF (MuPDF)", "Đọc/ghi/render PDF, EPUB"),
