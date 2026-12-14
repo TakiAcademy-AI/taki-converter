@@ -35,7 +35,8 @@ taki-converter = "taki_converter.cli:main"
 include = ["taki_converter*"]
 
 [tool.setuptools.package-data]
-taki_converter = ["ui/static/*", "ui/static/designs/*", "ui/static/designs/*/*"]
+# ui/static/designs (bộ ảnh thiết kế nội bộ, ~8 MB) KHÔNG đóng gói — chỉ dùng khi chạy từ mã nguồn với TAKI_CONVERTER_DEV=1 (BUG-1475)
+taki_converter = ["ui/static/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

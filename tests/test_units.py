@@ -162,3 +162,72 @@ def test_cp1258_csv_to_xlsx_is_nfc(tmp_path):
     values = [c.value for row in ws.iter_rows() for c in row if isinstance(c.value, str)]
     assert name in values and "Hồ Chí Minh" in values
     assert all(unicodedata.is_normalized("NFC", v) for v in values)
+
+
+def test_engine_errors_shown_in_vietnamese_with_technical_detail_kept(tmp_path):
+    """BUG-1475: lỗi cho người dùng là tiếng Việt dễ hiểu; stderr tiếng Anh của Pandoc / mã định dạng nội bộ chỉ nằm ở detail."""
+    from conftest import run_op
+    from taki_converter.converters.text import pandoc_error
+    for raw in ("The extension footnotes is not supported for gfm", "Unknown option --split-level.\nTry pandoc --help"):
+        e = pandoc_error(raw)
+        assert e.code == "E_ENGINE_VERSION" and "Pandoc trên máy" in e.message and raw not in e.message
+        assert raw.splitlines()[0] in e.detail and e.hint
+    e = pandoc_error("pandoc: parse failure")
+    assert e.code == "E_CONVERT" and "parse" not in e.message and "parse failure" in e.detail
+    blob = tmp_path / "du-lieu.bin"
+    blob.write_bytes(bytes(range(256)) * 8)
+    with pytest.raises(ConvertError) as ei:
+        run_op("auto.to_pdf", [blob], tmp_path / "o")
+    assert "BINARY" not in ei.value.message.upper() and "du-lieu.bin" in ei.value.message and ei.value.hint
+
+
+def test_design_gallery_only_in_dev(monkeypatch):
+    """BUG-1475: màn "Thiết kế màn hình" không có ở bản phát hành; chỉ bật khi chạy từ mã nguồn với TAKI_CONVERTER_DEV=1."""
+    from taki_converter.server.app import design_gallery_enabled
+    monkeypatch.delenv("TAKI_CONVERTER_DEV", raising=False)
+    assert design_gallery_enabled() is False
+    monkeypatch.setenv("TAKI_CONVERTER_DEV", "1")
+    assert design_gallery_enabled() is True
+
+
+def test_mono_font_stack_covers_vietnamese_before_generic():
+    """BUG-1474: 'monospace' trên Ubuntu là DejaVu Sans Mono (thiếu U+1EA0–1EF9) → dấu tiếng Việt bị tách lệch ở khung xem trước TXT.
+    Chuỗi --mono phải có font mono đủ tiếng Việt sẵn trên Linux trước họ chung."""
+    import re
+    from pathlib import Path
+    css = (Path(__file__).resolve().parents[1] / "taki_converter" / "ui" / "static" / "app.css").read_text("utf-8")
+    stack = [f.strip().strip('"') for f in re.search(r"--mono:([^;]*);", css).group(1).split(",")]
+    assert stack[-1] == "monospace"
+    assert {"Liberation Mono", "Noto Sans Mono"} <= set(stack[:-1])
+
+
+def test_workspace_grid_does_not_overflow_narrow_window():
+    """BUG-1473: lưới .ws phải khai cột minmax(0,1fr); cột ngầm 'auto' nở theo thanh công cụ → cửa sổ 768 px tràn ngang."""
+    import re
+    from pathlib import Path
+    css = (Path(__file__).resolve().parents[1] / "taki_converter" / "ui" / "static" / "app.css").read_text("utf-8")
+    rule = re.search(r"(?m)^\.ws\{([^}]*)\}", css)
+    assert rule and "grid-template-columns:minmax(0,1fr)" in rule.group(1)
+
+
+def test_split_by_bookmark_names_match_preview(tmp_path):
+    """BUG-1472: mẫu mặc định của màn Tách ({index:02}_{name}.pdf) phải ra tên chương như xem trước, không phải tên tệp gốc."""
+    import pymupdf
+
+    from pathlib import Path
+
+    from conftest import run_op
+    src = tmp_path / "Tài liệu 10 trang có bookmark.pdf"
+    doc = pymupdf.open()
+    for _ in range(10):
+        doc.new_page()
+    doc.set_toc([[1, "Chương 1: Phần 1", 1], [1, "Chương 2: Phần 2", 4], [1, "Chương 3: Phần 3", 7], [1, "Chương 4: Phần 4", 10]])
+    doc.save(src)
+    doc.close()
+    r = run_op("pdf.split", [src], tmp_path / "out", {"mode": "bookmarks", "level": 1, "name_template": "{index:02}_{name}.pdf"})
+    names = [Path(o["path"]).name for o in r["outputs"]]
+    assert names == ["01_Chương 1_ Phần 1.pdf", "02_Chương 2_ Phần 2.pdf", "03_Chương 3_ Phần 3.pdf", "04_Chương 4_ Phần 4.pdf"]
+    assert [o["pages"] for o in r["outputs"]] == [[1, 2, 3], [4, 5, 6], [7, 8, 9], [10]]
+    # {title} vẫn là tên chương; mẫu không có token tiêu đề thì giữ nguyên
+    r = run_op("pdf.split", [src], tmp_path / "out2", {"mode": "bookmarks", "level": 1, "name_template": "{title}_{from}-{to}"})
+    assert Path(r["outputs"][0]["path"]).name == "Chương 1_ Phần 1_1-3.pdf"

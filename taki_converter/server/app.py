@@ -11,6 +11,13 @@ import time
 import uuid
 from pathlib import Path
 
+
+def design_gallery_enabled() -> bool:
+    """Màn "Thiết kế màn hình" (bộ ảnh D01–D56 nội bộ) chỉ cho dev: chạy từ mã nguồn với TAKI_CONVERTER_DEV=1 (BUG-1475)."""
+    import os
+    return os.environ.get("TAKI_CONVERTER_DEV", "").lower() in ("1", "true", "yes") and \
+        (Path(__file__).resolve().parents[1] / "ui" / "static" / "designs" / "manifest.json").is_file()
+
 from fastapi import Body, FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 
@@ -114,7 +121,7 @@ def create_app(start_workers: bool = True) -> FastAPI:
                 "engines": eng, "checks": checks, "offline": True, "ocr_languages": langs,
                 "capability_summary": {s: sum(1 for c in caps if c["status"] == s)
                                        for s in ("ready", "needs_component", "unverified", "unavailable")},
-                "formats": FORMAT_LABEL, "token_ok": True}
+                "formats": FORMAT_LABEL, "token_ok": True, "design_gallery": design_gallery_enabled()}
 
     @app.get("/api/capabilities")
     def caps():

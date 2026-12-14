@@ -139,8 +139,10 @@ def split(inputs, out_dir: Path, opts: dict, ctx: Ctx):
         if tpl:
             import re as _re
             title = name.split("_", 1)[1] if mode == "bookmarks" and "_" in name else name
+            # Theo bookmark, {name} là tên chương (như bảng xem trước của màn Tách), không phải tên tệp gốc
+            base_name = title if mode == "bookmarks" else src.stem
             name = _re.sub(r"\{index(?::0?(\d+))?\}", lambda m: str(k).zfill(int(m.group(1) or 1)), tpl)
-            name = name.replace("{name}", src.stem).replace("{title}", title).replace("{from}", str(pages[0] + 1)).replace("{to}", str(pages[-1] + 1))
+            name = name.replace("{name}", base_name).replace("{title}", title).replace("{from}", str(pages[0] + 1)).replace("{to}", str(pages[-1] + 1))
             name = name[:-4] if name.lower().endswith(".pdf") else name
         part = pymupdf.open()
         for pno in pages:
